@@ -56,6 +56,48 @@
   background: radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(0, 0, 0, 0.6) 110%);
 }
 
+/* The open curtains cover 4vw at each edge of the studio (see booth-transition.tsx), so
+   the header and footer around it move in to clear them. Phones have room already. */
+@media (min-width: 640px) {
+  html:has(.studio) .container {
+    padding-inline: max(2rem, calc(4vw + 1.5rem - max(0px, (100vw - 1400px) / 2)));
+  }
+}
+
+/* Curtain fabric. The layers, from the top: a shadow falling from the rail and gathering
+   at the hem, then the pleats. Pleats are measured from the inner edge, with a crest close
+   to it, so a fold still shows in the sliver left when the curtain is open. */
+.curtain {
+  background-color: #050505;
+  background-image:
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.85),
+      rgba(0, 0, 0, 0.25) 22%,
+      rgba(255, 255, 255, 0.05) 50%,
+      rgba(0, 0, 0, 0.25) 78%,
+      rgba(0, 0, 0, 0.85)
+    ),
+    repeating-linear-gradient(
+      var(--pleat-direction),
+      #020202 -6%,
+      #0a0a0a -2%,
+      #1c1c1c 2%,
+      #0a0a0a 6%,
+      #020202 10%
+    );
+}
+
+.curtain-left {
+  --pleat-direction: to left;
+  box-shadow: inset -10px 0 14px -8px rgba(0, 0, 0, 0.9), 6px 0 24px rgba(0, 0, 0, 0.5);
+}
+
+.curtain-right {
+  --pleat-direction: to right;
+  box-shadow: inset 10px 0 14px -8px rgba(0, 0, 0, 0.9), -6px 0 24px rgba(0, 0, 0, 0.5);
+}
+
 @layer base {
   * {
     @apply border-border;
@@ -250,6 +292,36 @@
 
 .developing {
   animation: developing 1.5s ease-out forwards;
+}
+
+/* The finished strip sliding out of the printer in one piece. The duration is set where it
+   is used, to match the printing sound. */
+@keyframes strip-print {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes strip-print-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.strip-print {
+  animation: strip-print 6s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip-print {
+    animation-name: strip-print-fade;
+  }
 }
 
 /* Responsive adjustments */

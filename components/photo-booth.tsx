@@ -1,55 +1,63 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Camera } from "@/components/camera"
 import { PhotoStrip } from "@/components/photo-strip"
 import { FilterSelector } from "@/components/filter-selector"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useToast } from "@/hooks/use-toast"
-import { CameraOff, CameraIcon, CameraIcon as CameraLucide, Image, Trash2, Download, Share2 } from "lucide-react"
+import { CameraOff, CameraIcon, Image, Trash2, SlidersHorizontal } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { useMediaQuery } from "@/hooks/use-media-query"
-import { Confetti } from "@/components/confetti"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Loader2, SlidersHorizontal } from "lucide-react"
 import { FormatStep } from "@/components/booth/format-step"
 import { FilmStep } from "@/components/booth/film-step"
 import { BoothTransition } from "@/components/booth/booth-transition"
+import { PrintView } from "@/components/booth/print-view"
+import { POST_SHOT_MS } from "@/components/booth/shot-prompts"
 import { ViewfinderHud } from "@/components/booth/viewfinder-hud"
 import { readout, studioButton, studioSwitch, studioTab, studioTabsList } from "@/components/booth/studio-styles"
 import { DEFAULT_SETUP, getFilm, getFormat, getPaper, parseSetup, type BoothSetup } from "@/lib/booth-options"
-import { renderStrip, type TemplateId } from "@/lib/strip-renderer"
 import { SOUND_STORAGE_KEY, isSoundEnabled } from "@/lib/sound"
 
-type BoothStep = "format" | "film" | "studio"
+type BoothStep = "format" | "film" | "studio" | "print"
+
+const PHOTOS_STORAGE_KEY = "photobooth-photos"
+const SETUP_STORAGE_KEY = "photobooth-setup"
 
 export default function PhotoBooth() {
+  const [visit, setVisit] = useState(0)
+
+  // A new key remounts the booth, so no state can survive starting over
+  const startOver = () => {
+    localStorage.removeItem(PHOTOS_STORAGE_KEY)
+    localStorage.removeItem(SETUP_STORAGE_KEY)
+    setVisit((n) => n + 1)
+  }
+
+  return <BoothVisit key={visit} onStartOver={startOver} />
+}
+
+function BoothVisit({ onStartOver }: { onStartOver: () => void }) {
   const [photos, setPhotos] = useState<string[]>([])
   const [photosLoaded, setPhotosLoaded] = useState(false)
   const [step, setStep] = useState<BoothStep>("format")
-  const [isEntering, setIsEntering] = useState(false)
+  // Closes over the wizard, then stays at the edges of the studio
+  const [showCurtain, setShowCurtain] = useState(false)
   const [setup, setSetup] = useState<BoothSetup>(DEFAULT_SETUP)
   const [isCameraSupported, setIsCameraSupported] = useState<boolean>(true)
   const [isCapturing, setIsCapturing] = useState<boolean>(false)
   const [activeTab, setActiveTab] = useState<string>("camera")
   const [cameraActive, setCameraActive] = useState<boolean>(true)
-  const [showConfetti, setShowConfetti] = useState<boolean>(false)
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true)
   const [photoToRetake, setPhotoToRetake] = useState<number | null>(null)
-  const [downloadFormat, setDownloadFormat] = useState<"jpeg" | "png">("jpeg")
-  const [downloadQuality, setDownloadQuality] = useState<number>(0.9)
-  const [isDownloading, setIsDownloading] = useState(false)
   const { toast } = useToast()
-  const isMobile = useMediaQuery("(max-width: 640px)")
   const [isCameraInitialized, setIsCameraInitialized] = useState(false)
   const [manualCapture, setManualCapture] = useState(false)
-  // True from the last shot of a new strip until it has finished printing
-  const [isPrinting, setIsPrinting] = useState(false)
+  const completionTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(completionTimer.current), [])
 
   const format = getFormat(setup.format)
   const paper = getPaper(setup.paper)
@@ -94,10 +102,10 @@ export default function PhotoBooth() {
   // Load photos and the setup they were taken with. The booth still opens on the
   // format step, with those choices already selected.
   useEffect(() => {
-    const savedPhotos = localStorage.getItem("photobooth-photos")
+    const savedPhotos = localStorage.getItem(PHOTOS_STORAGE_KEY)
     const restored: string[] = savedPhotos ? JSON.parse(savedPhotos) : []
     setPhotos(restored)
-    setSetup(parseSetup(localStorage.getItem("photobooth-setup")))
+    setSetup(parseSetup(localStorage.getItem(SETUP_STORAGE_KEY)))
     setSoundEnabled(isSoundEnabled())
     setPhotosLoaded(true)
   }, [])
@@ -106,14 +114,14 @@ export default function PhotoBooth() {
   // until the saved photos are loaded, so the initial empty list can't erase them.
   useEffect(() => {
     if (photosLoaded) {
-      localStorage.setItem("photobooth-photos", JSON.stringify(photos))
+      localStorage.setItem(PHOTOS_STORAGE_KEY, JSON.stringify(photos))
     }
   }, [photos, photosLoaded])
 
   // Save the setup, so a reload keeps the same strip length and paper
   useEffect(() => {
     if (photosLoaded) {
-      localStorage.setItem("photobooth-setup", JSON.stringify(setup))
+      localStorage.setItem(SETUP_STORAGE_KEY, JSON.stringify(setup))
     }
   }, [setup, photosLoaded])
 
@@ -136,17 +144,11 @@ export default function PhotoBooth() {
       setPhotos((prev) => [...prev, photoData])
     }
 
-    // Once the strip is full, show confetti and switch to the strip tab
-    if (photos.length === shotCount - 1 && photoToRetake === null) {
-      setTimeout(() => {
-        setShowConfetti(true)
-        setIsPrinting(true)
-        setActiveTab("strip")
-        toast({
-          title: "Photo strip complete!",
-          description: `All ${shotCount} photos captured. View your photo strip!`,
-        })
-      }, 500)
+    // Once the strip is full, go straight to the print view. A timed sequence says
+    // its closing prompt first, the manual shutter has none.
+    const photoTotal = photoToRetake !== null ? photos.length : photos.length + 1
+    if (photoTotal >= shotCount) {
+      completionTimer.current = setTimeout(() => setStep("print"), isCapturing ? POST_SHOT_MS + 100 : 500)
     }
   }
 
@@ -164,6 +166,7 @@ export default function PhotoBooth() {
   }
 
   const resetPhotos = () => {
+    clearTimeout(completionTimer.current)
     setPhotos([])
     setActiveTab("camera")
     setPhotoToRetake(null)
@@ -174,12 +177,15 @@ export default function PhotoBooth() {
   }
 
   const openSetup = () => {
+    clearTimeout(completionTimer.current)
+    setShowCurtain(false)
     setPhotoToRetake(null)
     setActiveTab("camera")
     setStep("format")
   }
 
   const handleRetakePhoto = (index: number) => {
+    clearTimeout(completionTimer.current)
     setPhotoToRetake(index)
     setActiveTab("camera")
     toast({
@@ -203,57 +209,13 @@ export default function PhotoBooth() {
     }
   }
 
-  // Enhanced download function with better error handling
-  const downloadPhotoStrip = async (template: TemplateId = "classic") => {
-    if (photos.length < shotCount) {
-      toast({
-        title: "Need more photos",
-        description: `Take ${shotCount - photos.length} more ${shotCount - photos.length === 1 ? "photo" : "photos"} to complete your strip.`,
-        variant: "destructive",
-      })
-      return
-    }
-
-    setIsDownloading(true)
-
-    try {
-      const now = new Date()
-      const canvas = await renderStrip({ photos, format, paper, template, date: now })
-
-      // Convert to high-quality JPEG
-      const dataUrl = canvas.toDataURL('image/jpeg', 1.0)
-      
-      // Create download link
-      const link = document.createElement('a')
-      const timestamp = now.toISOString().split('T')[0]
-      link.download = `snapbooth-${template}-${timestamp}.jpg`
-      link.href = dataUrl
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-
-      toast({
-        title: "Download successful!",
-        description: "Your photo strip has been saved.",
-      })
-    } catch (error) {
-      console.error('Download error:', error)
-      toast({
-        title: "Download failed",
-        description: "There was an error creating your photo strip. Please try again.",
-        variant: "destructive",
-      })
-    } finally {
-      setIsDownloading(false)
-    }
-  }
-
   // Enhanced delete functionality
   const handleDelete = (index: number) => {
+    clearTimeout(completionTimer.current)
     const newPhotos = [...photos]
     newPhotos.splice(index, 1)
     setPhotos(newPhotos)
-    localStorage.setItem("photobooth-photos", JSON.stringify(newPhotos))
+    localStorage.setItem(PHOTOS_STORAGE_KEY, JSON.stringify(newPhotos))
     
     toast({
       title: "Photo deleted",
@@ -267,20 +229,20 @@ export default function PhotoBooth() {
   }
 
   // Rendered at the same place in every step, so changing step can't restart it
-  const transition = isEntering && (
+  const curtain = showCurtain && (
     <BoothTransition
       onCovered={() => {
-        setStep("studio")
+        // A strip that was full before a reload only needs printing
+        setStep(photos.length >= shotCount ? "print" : "studio")
         window.scrollTo(0, 0)
       }}
-      onDone={() => setIsEntering(false)}
     />
   )
 
-  if (step !== "studio") {
+  if (step === "format" || step === "film") {
     return (
       <div className="container py-6">
-        {transition}
+        {curtain}
         <div className="mx-auto max-w-5xl py-8">
           {step === "format" ? (
             <FormatStep
@@ -297,10 +259,19 @@ export default function PhotoBooth() {
               film={setup.film}
               onFilmChange={(film) => updateSetup({ film })}
               onBack={() => setStep("format")}
-              onConfirm={() => setIsEntering(true)}
+              onConfirm={() => setShowCurtain(true)}
             />
           )}
         </div>
+      </div>
+    )
+  }
+
+  if (step === "print") {
+    return (
+      <div className="studio min-h-[80vh] px-4 pb-16 pt-10 sm:px-[calc(4vw+1.5rem)]">
+        {curtain}
+        <PrintView photos={photos} format={format} paper={paper} onStartOver={onStartOver} />
       </div>
     )
   }
@@ -312,8 +283,8 @@ export default function PhotoBooth() {
   const frameTotal = twoDigits(shotCount)
 
   return (
-    <div className="studio px-4 pb-16 pt-10 sm:px-8">
-      {transition}
+    <div className="studio px-4 pb-16 pt-10 sm:px-[calc(4vw+1.5rem)]">
+      {curtain}
       <div className="mx-auto max-w-7xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -390,8 +361,8 @@ export default function PhotoBooth() {
                   {/* Camera section */}
                   <div className="min-w-0 border bg-card lg:col-span-8">
                     <div className={`flex items-center gap-3 px-4 py-3 text-[10px] sm:text-xs ${readout}`}>
-                      <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
-                      <span>Optical viewfinder</span>
+                      <span className={`h-2 w-2 shrink-0 rounded-full bg-primary ${isCapturing ? "motion-safe:animate-pulse" : ""}`} aria-hidden="true" />
+                      <span data-testid="booth-status">{isCapturing ? "Exposing" : "Optical viewfinder"}</span>
                       <span className="ml-auto h-3 w-px bg-white/25" aria-hidden="true" />
                       <span className="whitespace-nowrap">Exp {frame}/{frameTotal}</span>
                     </div>
@@ -419,7 +390,7 @@ export default function PhotoBooth() {
                     >
                       <span className="text-sm">
                         {isCapturing
-                          ? "Capturing..."
+                          ? "Winding..."
                           : photoToRetake !== null
                             ? "Retake Photo"
                             : photos.length < shotCount
@@ -567,16 +538,7 @@ export default function PhotoBooth() {
 
               <TabsContent value="strip" className="mt-0">
                 <div className="border bg-card p-4 sm:p-6">
-                  <PhotoStrip
-                    photos={photos}
-                    format={format}
-                    paper={paper}
-                    isPrinting={isPrinting}
-                    onPrinted={() => setIsPrinting(false)}
-                    onDownload={downloadPhotoStrip}
-                    onReset={resetPhotos}
-                    onRetake={handleRetakePhoto}
-                  />
+                  <PhotoStrip photos={photos} shotCount={shotCount} onReset={resetPhotos} onRetake={handleRetakePhoto} />
                 </div>
               </TabsContent>
             </motion.div>

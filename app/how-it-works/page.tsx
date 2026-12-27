@@ -33,7 +33,7 @@ const STEPS = [
   },
   {
     title: "Keep the good ones",
-    body: "Retake any frame that missed, choose a finish and download the strip as a high-quality image. It’s sized for printing at two inches wide.",
+    body: "Sign it with a short note, watch it print, then download the strip as a high-quality image. It’s sized for printing at two inches wide.",
     visual: (
       <SampleStrip
         images={["strip-4", "strip-2", "strip-3"]}

@@ -1,13 +1,14 @@
 import type { PaperStock, StripFormat } from "@/lib/booth-options"
 
-export type TemplateId = "classic" | "modern" | "vintage" | "polaroid"
+export const CAPTION_MAX_LENGTH = 45
 
-export const TEMPLATES: { id: TemplateId; name: string }[] = [
-  { id: "classic", name: "Classic" },
-  { id: "modern", name: "Modern" },
-  { id: "vintage", name: "Vintage" },
-  { id: "polaroid", name: "Polaroid" },
-]
+/** What the caption is written with */
+export const CAPTION_INKS = [
+  { id: "black", name: "Black ink", color: "#111111" },
+  { id: "white", name: "White ink", color: "#ffffff" },
+] as const
+
+export type CaptionInk = (typeof CAPTION_INKS)[number]
 
 interface Rect {
   x: number
@@ -16,58 +17,22 @@ interface Rect {
   height: number
 }
 
-interface StripLayout {
-  width: number
-  height: number
-  cells: Rect[]
-}
-
 const HEADER_HEIGHT = 200
 const STRIP_MARGIN = 100
 const STRIP_GAP = 60
-const SHEET_WIDTH = 2000
-const SHEET_GAP = 60
+// Has to fit in the margin under the last photo
+const CAPTION_FONT_PX = 52
 
-/**
- * Works out where each photo goes. Classic, Vintage and Polaroid are strips at
- * the format's own size, with the photos sharing the height, so nothing can run
- * off the end. Modern is a two-column contact sheet that grows to fit.
- */
-export function getStripLayout(template: TemplateId, format: StripFormat): StripLayout {
-  const { shots } = format
-
-  if (template === "modern") {
-    const cellWidth = (SHEET_WIDTH - SHEET_GAP * 3) / 2
-    const cellHeight = cellWidth * 0.75
-    const cells: Rect[] = []
-    let y = HEADER_HEIGHT
-
-    // An odd first photo spans both columns instead of leaving a hole
-    if (shots % 2 === 1) {
-      const width = SHEET_WIDTH - SHEET_GAP * 2
-      cells.push({ x: SHEET_GAP, y, width, height: width * 0.75 })
-      y += width * 0.75 + SHEET_GAP
-    }
-    while (cells.length < shots) {
-      cells.push({ x: SHEET_GAP, y, width: cellWidth, height: cellHeight })
-      cells.push({ x: SHEET_GAP * 2 + cellWidth, y, width: cellWidth, height: cellHeight })
-      y += cellHeight + SHEET_GAP
-    }
-    return { width: SHEET_WIDTH, height: Math.round(y), cells }
-  }
-
-  const available = format.height - HEADER_HEIGHT - STRIP_MARGIN - STRIP_GAP * (shots - 1)
-  const height = available / shots
-  return {
-    width: format.width,
-    height: format.height,
-    cells: Array.from({ length: shots }, (_, i) => ({
-      x: STRIP_MARGIN,
-      y: HEADER_HEIGHT + i * (height + STRIP_GAP),
-      width: format.width - STRIP_MARGIN * 2,
-      height,
-    })),
-  }
+/** Works out where each photo goes. They share the height, so nothing can run off the end. */
+function getPhotoCells({ shots, width, height }: StripFormat): Rect[] {
+  const available = height - HEADER_HEIGHT - STRIP_MARGIN - STRIP_GAP * (shots - 1)
+  const cellHeight = available / shots
+  return Array.from({ length: shots }, (_, i) => ({
+    x: STRIP_MARGIN,
+    y: HEADER_HEIGHT + i * (cellHeight + STRIP_GAP),
+    width: width - STRIP_MARGIN * 2,
+    height: cellHeight,
+  }))
 }
 
 const loadImage = (src: string) =>
@@ -112,71 +77,57 @@ interface RenderStripOptions {
   photos: string[]
   format: StripFormat
   paper: PaperStock
-  template: TemplateId
+  /** Nothing is written when this is blank */
+  caption: string
+  ink: CaptionInk
   date: Date
 }
 
-/** Draws the finished strip. The on-screen preview and the download both use this. */
-export async function renderStrip({ photos, format, paper, template, date }: RenderStripOptions) {
-  const [images, displayFont, markerFont] = await Promise.all([
+/** Draws the finished strip as one JPEG. The print on screen and the download are this same image. */
+export async function renderStrip({ photos, format, paper, caption, ink, date }: RenderStripOptions): Promise<Blob> {
+  const note = caption.trim()
+  const [images, markerFont] = await Promise.all([
     Promise.all(photos.slice(0, format.shots).map(loadImage)),
-    resolveFont("--font-display", "serif"),
     resolveFont("--font-marker", "cursive"),
   ])
 
-  const layout = getStripLayout(template, format)
+  const { width, height } = format
   const canvas = document.createElement("canvas")
-  canvas.width = layout.width
-  canvas.height = layout.height
+  canvas.width = width
+  canvas.height = height
   const ctx = canvas.getContext("2d")
   if (!ctx) throw new Error("Canvas context not available")
 
   ctx.fillStyle = paper.color
-  ctx.fillRect(0, 0, layout.width, layout.height)
+  ctx.fillRect(0, 0, width, height)
 
-  const headerFont = template === "vintage" ? displayFont : "system-ui, sans-serif"
   ctx.textAlign = "center"
   ctx.fillStyle = paper.ink
-  ctx.font = `bold ${template === "vintage" ? 72 : 62}px ${headerFont}`
-  ctx.fillText("SNAPBOOTH", layout.width / 2, 100)
+  ctx.font = "bold 62px system-ui, sans-serif"
+  ctx.fillText("SNAPBOOTH", width / 2, 100)
   ctx.fillStyle = paper.mutedInk
-  ctx.font = `400 28px ${headerFont}`
-  ctx.fillText(date.toLocaleDateString(), layout.width / 2, 148)
+  ctx.font = "400 28px system-ui, sans-serif"
+  ctx.fillText(date.toLocaleDateString(), width / 2, 148)
 
-  images.forEach((img, i) => {
-    const cell = layout.cells[i]
+  const cells = getPhotoCells(format)
+  images.forEach((img, i) => drawCover(ctx, img, cells[i]))
 
-    if (template === "polaroid") {
-      ctx.save()
-      ctx.shadowColor = "rgba(0, 0, 0, 0.22)"
-      ctx.shadowBlur = 24
-      ctx.shadowOffsetY = 8
-      ctx.fillStyle = "#ffffff"
-      ctx.fillRect(cell.x, cell.y, cell.width, cell.height)
-      ctx.restore()
+  if (note) {
+    const maxWidth = width - STRIP_MARGIN * 2
+    ctx.fillStyle = ink.color
+    ctx.textBaseline = "middle"
+    ctx.font = `400 ${CAPTION_FONT_PX}px ${markerFont}`
+    // A long note is written smaller, so it stays as wide as the photos
+    const fit = Math.min(1, maxWidth / ctx.measureText(note).width)
+    ctx.font = `400 ${CAPTION_FONT_PX * fit}px ${markerFont}`
+    ctx.fillText(note, width / 2, height - STRIP_MARGIN / 2)
+  }
 
-      drawCover(ctx, img, {
-        x: cell.x + 36,
-        y: cell.y + 36,
-        width: cell.width - 72,
-        height: cell.height - 36 - 96,
-      })
-      ctx.fillStyle = "#475569"
-      ctx.font = `400 40px ${markerFont}`
-      ctx.fillText(`Photo ${i + 1}`, cell.x + cell.width / 2, cell.y + cell.height - 34)
-      return
-    }
-
-    ctx.save()
-    if (template === "vintage") ctx.filter = "sepia(0.5)"
-    if (template === "modern") {
-      ctx.beginPath()
-      ctx.roundRect(cell.x, cell.y, cell.width, cell.height, 28)
-      ctx.clip()
-    }
-    drawCover(ctx, img, cell)
-    ctx.restore()
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("Could not export the strip"))),
+      "image/jpeg",
+      1,
+    )
   })
-
-  return canvas
 }

@@ -1,9 +1,8 @@
 // What the pre-capture wizard offers.
 //
-// A strip is described by three independent choices:
+// A strip is described by two independent choices:
 //   format   -> how many shots are taken, and the size of the finished strip
 //   paper    -> the strip's background colour, and the ink that reads on it
-//   template -> how the photos are dressed (see lib/strip-renderer.ts)
 // Film stock is the filter baked into each shot as it is captured.
 
 export type FilterType =
