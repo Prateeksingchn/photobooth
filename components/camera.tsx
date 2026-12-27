@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useEffect, useState, useCallback } from "react"
+import { useRef, useEffect, useLayoutEffect, useState } from "react"
 import type { FilterType } from "@/components/photo-booth"
 import { useToast } from "@/hooks/use-toast"
 import { Card } from "@/components/ui/card"
@@ -8,6 +8,11 @@ import { Progress } from "@/components/ui/progress"
 import { CameraIcon, Loader2 } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Button } from "@/components/ui/button"
+
+const PHOTOS_PER_STRIP = 4
+const COUNTDOWN_SECONDS = 3
+const DELAY_BETWEEN_SHOTS_MS = 2000
+const CAPTURE_COOLDOWN_MS = 1000
 
 interface CameraProps {
   onCapture: (photoData: string) => void
@@ -41,6 +46,15 @@ export function Camera({
   const [isProcessing, setIsProcessing] = useState<boolean>(false)
   const { toast } = useToast()
   const [isReady, setIsReady] = useState(true)
+
+  // A capture sequence outlives many renders, so anything it reads after an
+  // await has to come from refs. Reading props or state from the closure would
+  // use the values from the render that started the sequence.
+  const latest = useRef({ onCapture, filter, photoCount, cameraActive, soundEnabled, isRetaking, manualCapture })
+  useLayoutEffect(() => {
+    latest.current = { onCapture, filter, photoCount, cameraActive, soundEnabled, isRetaking, manualCapture }
+  })
+  const captureLock = useRef(false)
 
   // Initialize camera
   useEffect(() => {
@@ -87,55 +101,54 @@ export function Camera({
     }
   }, [cameraActive, toast])
 
-  // Add capture cooldown
-  const captureWithCooldown = useCallback(async () => {
-    if (!isReady || !videoRef.current || !canvasRef.current) return
-
-    setIsReady(false)
-    await capturePhoto()
-    
-    // Add cooldown between captures
-    setTimeout(() => {
-      setIsReady(true)
-    }, 1500) // 1.5 second cooldown
-  }, [isReady])
-
-  // Improved photo capture sequence
+  // Run the countdown and take photos until the strip is full. Retakes and
+  // manual mode take a single photo.
   useEffect(() => {
-    if (!isCapturing || !cameraActive) return
-
-    let timeoutId: NodeJS.Timeout
-
-    const captureSequence = async () => {
-      if (photoCount >= 4 && !isRetaking) {
-        setIsCapturing(false)
-        return
-      }
-
-      setCountdown(3)
-
-      // Countdown timer
-      for (let i = 3; i > 0; i--) {
-        await new Promise(resolve => setTimeout(resolve, 1000))
-        setCountdown(i - 1)
-      }
-
-      await captureWithCooldown()
-
-      // Continue sequence if not in manual mode
-      if (!manualCapture && photoCount < 3) {
-        timeoutId = setTimeout(captureSequence, 2000)
-      } else {
-        setIsCapturing(false)
-      }
+    if (!isCapturing) return
+    if (!cameraActive) {
+      setIsCapturing(false)
+      return
     }
 
-    captureSequence()
+    let cancelled = false
+    let timeoutId: ReturnType<typeof setTimeout> | undefined
+    const wait = (ms: number) =>
+      new Promise<void>((resolve) => {
+        timeoutId = setTimeout(resolve, ms)
+      })
+
+    const runSequence = async () => {
+      while (latest.current.isRetaking || latest.current.photoCount < PHOTOS_PER_STRIP) {
+        for (let i = COUNTDOWN_SECONDS; i > 0; i--) {
+          setCountdown(i)
+          await wait(1000)
+          if (cancelled) return
+        }
+        setCountdown(null)
+
+        // Read before capturing, because capturing updates these values
+        const { isRetaking, manualCapture, photoCount } = latest.current
+        const isLastShot = isRetaking || manualCapture || photoCount >= PHOTOS_PER_STRIP - 1
+
+        const captured = await capturePhoto()
+        if (cancelled) return
+        if (!captured || isLastShot) break
+
+        await wait(DELAY_BETWEEN_SHOTS_MS)
+        if (cancelled) return
+      }
+
+      setIsCapturing(false)
+    }
+
+    runSequence()
 
     return () => {
+      cancelled = true
       clearTimeout(timeoutId)
+      setCountdown(null)
     }
-  }, [isCapturing, photoCount, cameraActive, manualCapture, isRetaking])
+  }, [isCapturing, cameraActive, setIsCapturing])
 
   // Keyboard shortcut for capturing
   useEffect(() => {
@@ -150,16 +163,24 @@ export function Camera({
     return () => window.removeEventListener("keydown", handleKeyDown)
   }, [isCapturing, setIsCapturing, cameraActive])
 
-  const capturePhoto = useCallback(() => {
-    if (!isReady || !videoRef.current || !canvasRef.current || !cameraActive) return
-
-    setIsReady(false) // Prevent multiple captures
-
+  // Resolves to true once the photo has been handed to onCapture
+  const capturePhoto = async (): Promise<boolean> => {
     const video = videoRef.current
     const canvas = canvasRef.current
-    const context = canvas.getContext("2d")
+    const context = canvas?.getContext("2d")
+    if (captureLock.current || !latest.current.cameraActive || !video || !canvas || !context) return false
 
-    if (!context) return
+    if (!video.videoWidth) {
+      toast({
+        title: "Camera not ready",
+        description: "Wait for the camera preview to appear, then try again.",
+        variant: "destructive",
+      })
+      return false
+    }
+
+    captureLock.current = true
+    setIsReady(false) // Prevent multiple captures
 
     // Set canvas dimensions to match video aspect ratio
     canvas.width = video.videoWidth
@@ -169,13 +190,13 @@ export function Camera({
     context.drawImage(video, 0, 0, canvas.width, canvas.height)
 
     // Apply filter
-    applyFilter(context, canvas, filter)
+    applyFilter(context, canvas, latest.current.filter)
 
     // Show processing animation
     setIsProcessing(true)
 
     // Capture sound and flash effect
-    if (soundEnabled) {
+    if (latest.current.soundEnabled) {
       const captureSound = new Audio("/camera-shutter.mp3")
       captureSound.play().catch(console.error)
     }
@@ -185,23 +206,26 @@ export function Camera({
     flashElement.className = "fixed inset-0 bg-white opacity-80 z-50"
     document.body.appendChild(flashElement)
 
+    await new Promise((resolve) => setTimeout(resolve, 150))
+
+    document.body.removeChild(flashElement)
+    setIsProcessing(false)
+    latest.current.onCapture(canvas.toDataURL("image/jpeg", 1.0))
+
     setTimeout(() => {
-      document.body.removeChild(flashElement)
-      setIsProcessing(false)
+      captureLock.current = false
+      setIsReady(true)
+    }, CAPTURE_COOLDOWN_MS)
 
-      const photoData = canvas.toDataURL("image/jpeg", 1.0)
-      onCapture(photoData)
+    return true
+  }
 
-      // Reset ready state after a delay
-      setTimeout(() => {
-        setIsReady(true)
-      }, 1000) // 1-second cooldown between captures
-    }, 150)
-  }, [cameraActive, filter, onCapture, soundEnabled])
+  // The manual shutter only fills empty slots, or replaces the photo being retaken
+  const canUseShutter =
+    cameraActive && isReady && !isProcessing && !isCapturing && (isRetaking || photoCount < PHOTOS_PER_STRIP)
 
-  // Handle manual capture
   const handleManualCapture = () => {
-    if (!isCapturing && manualCapture) {
+    if (canUseShutter) {
       capturePhoto()
     }
   }
@@ -411,7 +435,7 @@ export function Camera({
       {manualCapture && (
         <Button
           onClick={handleManualCapture}
-          disabled={!isReady || isProcessing}
+          disabled={!canUseShutter}
           className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-white/90 hover:bg-white"
         >
           <CameraIcon className="h-6 w-6" />

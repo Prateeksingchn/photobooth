@@ -4,8 +4,6 @@ import { useState, useEffect } from "react";
 import { Header } from "./landingPage/Header";
 import { Hero } from "./landingPage/Hero";
 import { Features } from "./landingPage/Features";
-import { Gallery } from "./landingPage/Gallery";
-import { Footer } from "./landingPage/Footer";
 
 export default function Home() {
   const [mounted, setMounted] = useState(false);
@@ -19,12 +17,10 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen bg-zinc-950 text-white overflow-hidden">
+    <main className="min-h-screen bg-background text-foreground overflow-hidden">
       <Header />
       <Hero />
       <Features />
-      <Gallery />
-      <Footer />
     </main>
   );
 }

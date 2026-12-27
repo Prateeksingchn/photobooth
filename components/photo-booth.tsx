@@ -31,6 +31,7 @@ export type FilterType =
 
 export default function PhotoBooth() {
   const [photos, setPhotos] = useState<string[]>([])
+  const [photosLoaded, setPhotosLoaded] = useState(false)
   const [currentFilter, setCurrentFilter] = useState<FilterType>("normal")
   const [isCameraSupported, setIsCameraSupported] = useState<boolean>(true)
   const [isCapturing, setIsCapturing] = useState<boolean>(false)
@@ -83,14 +84,16 @@ export default function PhotoBooth() {
     if (savedPhotos) {
       setPhotos(JSON.parse(savedPhotos))
     }
+    setPhotosLoaded(true)
   }, [])
 
-  // Save photos to local storage when updated
+  // Save photos to local storage when updated, including when cleared. Skipped
+  // until the saved photos are loaded, so the initial empty list can't erase them.
   useEffect(() => {
-    if (photos.length > 0) {
+    if (photosLoaded) {
       localStorage.setItem("photobooth-photos", JSON.stringify(photos))
     }
-  }, [photos])
+  }, [photos, photosLoaded])
 
   // Save sound preference
   useEffect(() => {
@@ -424,7 +427,7 @@ export default function PhotoBooth() {
               transition={{ duration: 0.2 }}
             >
               <TabsContent value="camera" className="mt-0">
-                <Card className="overflow-hidden border border-gray-200 dark:border-gray-800 shadow-lg rounded-lg">
+                <Card className="overflow-hidden border border-gray-200 shadow-lg rounded-lg">
                   <CardContent className="p-0">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                       {/* Camera section */}
@@ -445,7 +448,7 @@ export default function PhotoBooth() {
                       </div>
 
                       {/* Controls section */}
-                      <div className="lg:col-span-4 p-6 bg-gray-50 dark:bg-gray-900/50">
+                      <div className="lg:col-span-4 p-6 bg-gray-50">
                         <div className="space-y-6">
                           {/* Filter and controls */}
                           <div className="space-y-4">
@@ -536,7 +539,7 @@ export default function PhotoBooth() {
                                     variant="ghost"
                                     size="sm"
                                     onClick={resetPhotos}
-                                    className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20"
+                                    className="text-red-500 hover:text-red-600 hover:bg-red-50"
                                   >
                                     <Trash2 className="h-4 w-4 mr-2" />
                                     Clear All
@@ -552,7 +555,7 @@ export default function PhotoBooth() {
                                         <img
                                           src={photos[index]}
                                           alt={`Photo ${index + 1}`}
-                                          className="w-full h-full object-cover rounded-md border border-gray-200 dark:border-gray-800"
+                                          className="w-full h-full object-cover rounded-md border border-gray-200"
                                         />
                                         <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity rounded-md flex items-center justify-center gap-2">
                                           <Button
@@ -574,8 +577,8 @@ export default function PhotoBooth() {
                                         </div>
                                       </>
                                     ) : (
-                                      <div className="w-full h-full rounded-md border-2 border-dashed border-gray-200 dark:border-gray-800 flex items-center justify-center">
-                                        <span className="text-sm text-gray-400 dark:text-gray-600">
+                                      <div className="w-full h-full rounded-md border-2 border-dashed border-gray-200 flex items-center justify-center">
+                                        <span className="text-sm text-gray-400">
                                           Photo {index + 1}
                                         </span>
                                       </div>
@@ -593,7 +596,7 @@ export default function PhotoBooth() {
               </TabsContent>
 
               <TabsContent value="strip" className="mt-0">
-                <Card className="overflow-hidden border border-gray-200 dark:border-gray-800 shadow-sm">
+                <Card className="overflow-hidden border border-gray-200 shadow-sm">
                   <CardContent className="p-6">
                     <PhotoStrip
                       photos={photos}

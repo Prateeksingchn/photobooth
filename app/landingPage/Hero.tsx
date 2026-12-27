@@ -19,7 +19,7 @@ const LampContainer = ({
   className?: string;
 }) => {
   return (
-    <div className={cn("relative pt-[280px] flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#020817] w-full", className)}>
+    <div className={cn("relative pt-[280px] flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background w-full", className)}>
       <div className="relative flex w-full flex-1 scale-y-125 items-center justify-center isolate z-0">
         <motion.div
           initial={{ opacity: 0.5, width: "15rem" }}
@@ -30,8 +30,8 @@ const LampContainer = ({
           }}
           className="absolute inset-auto right-1/2 h-56 overflow-visible w-[30rem] bg-gradient-conic from-[#06b6d4] via-transparent to-transparent [--conic-position:from_70deg_at_center_top]"
         >
-          <div className="absolute w-[100%] left-0 bg-slate-950 h-40 bottom-0 z-20 [mask-image:linear-gradient(to_top,white,transparent)]" />
-          <div className="absolute w-40 h-[100%] left-0 bg-slate-950 bottom-0 z-20 [mask-image:linear-gradient(to_right,white,transparent)]" />
+          <div className="absolute w-[100%] left-0 bg-background h-40 bottom-0 z-20 [mask-image:linear-gradient(to_top,white,transparent)]" />
+          <div className="absolute w-40 h-[100%] left-0 bg-background bottom-0 z-20 [mask-image:linear-gradient(to_right,white,transparent)]" />
         </motion.div>
         <motion.div
           initial={{ opacity: 0.5, width: "15rem" }}
@@ -42,10 +42,10 @@ const LampContainer = ({
           }}
           className="absolute inset-auto left-1/2 h-56 w-[30rem] bg-gradient-conic from-transparent via-transparent to-[#06b6d4] [--conic-position:from_290deg_at_center_top]"
         >
-          <div className="absolute w-40 h-[100%] right-0 bg-slate-950 bottom-0 z-20 [mask-image:linear-gradient(to_left,white,transparent)]" />
-          <div className="absolute w-[100%] right-0 bg-slate-950 h-40 bottom-0 z-20 [mask-image:linear-gradient(to_top,white,transparent)]" />
+          <div className="absolute w-40 h-[100%] right-0 bg-background bottom-0 z-20 [mask-image:linear-gradient(to_left,white,transparent)]" />
+          <div className="absolute w-[100%] right-0 bg-background h-40 bottom-0 z-20 [mask-image:linear-gradient(to_top,white,transparent)]" />
         </motion.div>
-        <div className="absolute top-1/2 h-48 w-full translate-y-12 scale-x-150 bg-slate-950 blur-2xl"></div>
+        <div className="absolute top-1/2 h-48 w-full translate-y-12 scale-x-150 bg-background blur-2xl"></div>
         <div className="absolute top-1/2 z-50 h-48 w-full bg-transparent opacity-10 backdrop-blur-md"></div>
         <div className="absolute inset-auto z-50 h-36 w-[28rem] -translate-y-1/2 rounded-full bg-[#06b6d4] opacity-50 blur-3xl"></div>
         <motion.div
@@ -60,7 +60,7 @@ const LampContainer = ({
           transition={{ delay: 0.3, duration: 0.8, ease: "easeInOut" }}
           className="absolute inset-auto z-50 h-0.5 w-[30rem] -translate-y-[7rem] bg-[#06b6d4]"
         ></motion.div>
-        <div className="absolute inset-auto z-40 h-44 w-full -translate-y-[12.5rem] bg-slate-950"></div>
+        <div className="absolute inset-auto z-40 h-44 w-full -translate-y-[12.5rem] bg-background"></div>
       </div>
 
       {children}
@@ -78,7 +78,7 @@ export const Hero = () => {
             initial={{ opacity: 0.5, y: 100 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3, duration: 0.8, ease: "easeInOut" }}
-            className="text-5xl md:text-6xl lg:text-7xl font-medium tracking-tight text-white leading-[1.1]"
+            className="text-5xl md:text-6xl lg:text-7xl font-medium tracking-tight text-foreground leading-[1.1]"
           >
             Turn moments into
             <br />
@@ -91,7 +91,7 @@ export const Hero = () => {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4, duration: 0.8, ease: "easeInOut" }}
-            className="text-gray-400 text-lg max-w-xl mx-auto"
+            className="text-muted-foreground text-lg max-w-xl mx-auto"
           >
             Step into our virtual photo booth and create picture-perfect memories. 
             Add fun filters, strike a pose, and share your photos instantly with friends.
@@ -105,7 +105,7 @@ export const Hero = () => {
           >
             <Link
               href="/photobooth"
-              className="inline-flex items-center gap-2 px-8 py-4 rounded-full bg-white text-black font-medium hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-2 px-8 py-4 rounded-full bg-primary text-primary-foreground font-medium hover:opacity-90 transition-opacity"
             >
               <span>Open SnapBooth</span>
               <ArrowRight className="w-4 h-4" />

@@ -38,16 +38,16 @@ const features = [
 
 export const Features = () => {
   return (
-    <section className="py-16 bg-[#4D5B75] relative overflow-hidden">
-      {/* Enhanced gradient background overlay - darker */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#000000] to-[#4D5B75] opacity-95" />
+    <section className="py-16 bg-muted relative overflow-hidden">
+      {/* Gradient background overlay */}
+      <div className="absolute inset-0 bg-gradient-to-b from-background to-muted opacity-95" />
       
       {/* More visible dot pattern */}
       <div 
         className="absolute inset-0"
         style={{
           backgroundImage: `
-            radial-gradient(circle at center, rgba(255, 255, 255, 0.35) 1.5px, transparent 1.5px)
+            radial-gradient(circle at center, hsl(var(--border)) 1.5px, transparent 1.5px)
           `,
           backgroundSize: '24px 24px',
           opacity: '0.9'
@@ -62,7 +62,7 @@ export const Features = () => {
           transition={{ duration: 0.5 }}
           className="text-center mb-12"
         >
-          <h2 className="text-2xl md:text-3xl font-medium text-white">
+          <h2 className="text-2xl md:text-3xl font-medium text-foreground">
             Capture memories in
             <span className="bg-gradient-to-r from-[#38BDF8] to-[#818CF8] bg-clip-text text-transparent ml-2">
               classic style
@@ -80,16 +80,16 @@ export const Features = () => {
               transition={{ duration: 0.5, delay: index * 0.1 }}
               className="group"
             >
-              <div className="relative h-full p-4 rounded-xl border border-[#5E6C86]/60 bg-[#5E6C86]/40 hover:bg-[#5E6C86]/60 transition-all backdrop-blur-sm">
+              <div className="relative h-full p-4 rounded-xl border border-border bg-card/80 hover:bg-card transition-all backdrop-blur-sm">
                 <div className="flex items-center gap-3 mb-2">
                   <div className="w-8 h-8 rounded-lg bg-[#38BDF8]/20 flex items-center justify-center text-[#38BDF8]">
                     {feature.icon}
                   </div>
-                  <h3 className="text-white font-medium">
+                  <h3 className="text-card-foreground font-medium">
                     {feature.title}
                   </h3>
                 </div>
-                <p className="text-sm text-gray-200">
+                <p className="text-sm text-muted-foreground">
                   {feature.description}
                 </p>
               </div>

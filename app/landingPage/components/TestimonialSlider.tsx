@@ -17,7 +17,7 @@ export const TestimonialSlider = () => {
   const [current, setCurrent] = useState(0);
 
   return (
-    <section className="py-20 bg-gradient-to-b from-white to-gray-50 dark:from-zinc-900 dark:to-zinc-800">
+    <section className="py-20 bg-gradient-to-b from-white to-gray-50">
       <div className="container px-4 mx-auto">
         <motion.div
           initial={{ opacity: 0 }}
