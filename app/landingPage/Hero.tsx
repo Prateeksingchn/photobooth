@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { OnlineBadge } from "@/components/site/online-badge";
 import { SampleStrip } from "@/components/site/sample-strip";
 
 export const Hero = () => {
@@ -28,20 +29,21 @@ export const Hero = () => {
             See how it works
           </Link>
         </div>
+        <OnlineBadge />
       </div>
 
       <div className="relative mx-auto h-[640px] w-full max-w-[420px]">
         <SampleStrip
           images={["scrap-6", "scrap-1", "scrap-3"]}
           paper="#141414"
-          ink="#f8fafc"
+          ink="#faf6ee"
           caption="again! again!"
           className="absolute right-2 top-20 rotate-[9deg] sm:right-6"
         />
         <SampleStrip
           images={["strip-1", "strip-2", "strip-3", "strip-4"]}
           paper="#ffffff"
-          ink="#0f172a"
+          ink="#1c1714"
           caption="best day"
           className="absolute left-2 top-2 -rotate-[5deg] sm:left-8"
         />

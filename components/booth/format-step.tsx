@@ -2,11 +2,12 @@
 
 import { FORMATS, PAPERS, getPaper, type FormatId, type PaperId } from "@/lib/booth-options"
 import { Button } from "@/components/ui/button"
+import { MoodPhoto } from "@/components/site/mood-photo"
 import { StepHeading } from "@/components/booth/step-heading"
 import { ArrowRight } from "lucide-react"
 
 const optionClass =
-  "relative cursor-pointer rounded-lg border-2 border-border bg-card transition-colors hover:border-muted-foreground/40 has-[:checked]:border-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:disabled]:hover:border-border"
+  "relative cursor-pointer rounded-lg border-2 border-border bg-card transition-colors hover:border-muted-foreground/40 has-[:checked]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:disabled]:hover:border-border"
 
 interface FormatStepProps {
   format: FormatId
@@ -68,7 +69,7 @@ export function FormatStep({
                   style={{ backgroundColor: paperColor }}
                 >
                   {Array.from({ length: option.shots }, (_, i) => (
-                    <img key={i} src={`/samples/strip-${i + 1}.svg`} alt="" className="block w-full" />
+                    <MoodPhoto key={i} image={`strip-${i + 1}`} />
                   ))}
                 </span>
               </span>

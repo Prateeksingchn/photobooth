@@ -1,3 +1,4 @@
+import { MoodPhoto } from "@/components/site/mood-photo"
 import { cn } from "@/lib/utils"
 
 interface SampleStripProps {
@@ -17,7 +18,7 @@ export function SampleStrip({ images, paper, ink, caption, className }: SampleSt
       style={{ backgroundColor: paper, color: ink }}
     >
       {images.map((name) => (
-        <img key={name} src={`/samples/${name}.svg`} alt="" width={800} height={600} className="block h-auto w-full" />
+        <MoodPhoto key={name} image={name} />
       ))}
       <p className="pt-1 text-center font-marker text-sm">{caption}</p>
     </div>

@@ -4,25 +4,27 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    /* Warm cream paper, near-black ink and a coral accent. Coral (#e2574c) is for
+       accents and selected states. Solid buttons use the ink colour. */
+    --background: 40 50% 96%;
+    --foreground: 20 14% 7%;
+    --card: 40 60% 98.5%;
+    --card-foreground: 20 14% 7%;
+    --popover: 40 60% 98.5%;
+    --popover-foreground: 20 14% 7%;
+    --primary: 4.4 72.1% 59.2%;
+    --primary-foreground: 40 60% 98.5%;
+    --secondary: 38 32% 90%;
+    --secondary-foreground: 20 14% 10%;
+    --muted: 38 32% 91.5%;
+    --muted-foreground: 28 8% 38%;
+    --accent: 38 32% 90%;
+    --accent-foreground: 20 14% 10%;
     --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
+    --destructive-foreground: 40 60% 98.5%;
+    --border: 36 22% 84%;
+    --input: 36 18% 78%;
+    --ring: 4.4 72.1% 59.2%;
     --radius: 0.75rem;
   }
 }
@@ -109,6 +111,44 @@
 
 .filter-preview-popart {
   filter: saturate(200%) contrast(150%);
+}
+
+/* Sample artwork, printed as a moody black and white photo: the filter crushes the
+   flat colours, then a vignette and film grain break up what is left. */
+.mood-photo {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  isolation: isolate;
+  background: #1c1916;
+}
+
+.mood-photo > img {
+  filter: var(--mood-filter, grayscale(0.95) contrast(1.15) brightness(1) sepia(0.2));
+}
+
+/* Film previews keep a little colour, so the stocks can still be told apart */
+.mood-photo-film {
+  --mood-filter: grayscale(0.5) contrast(1.2) brightness(0.85) sepia(0.2);
+}
+
+.mood-photo::before,
+.mood-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.mood-photo::before {
+  background: radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(12, 9, 6, 0.7) 115%);
+}
+
+.mood-photo::after {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' width='200' height='200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  opacity: 0.55;
 }
 
 /* Filmstrip style */

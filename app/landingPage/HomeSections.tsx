@@ -1,15 +1,21 @@
 import Link from "next/link";
 import { Camera, Download, Film, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MoodPhoto } from "@/components/site/mood-photo";
 
 const BADGES = ["No sign-up", "100% private", "No ads"];
 
 export const TrustBand = () => (
-  <ul className="container flex flex-wrap justify-center gap-x-14 gap-y-2 border-y py-5 text-sm font-medium text-muted-foreground">
-    {BADGES.map((badge) => (
-      <li key={badge}>{badge}</li>
-    ))}
-  </ul>
+  <div className="container">
+    <ul className="flex flex-wrap justify-center gap-x-10 gap-y-2 border-y py-6 text-sm font-medium text-muted-foreground md:gap-x-16">
+      {BADGES.map((badge) => (
+        <li key={badge} className="flex items-center gap-3">
+          <span className="h-1 w-1 rounded-full bg-current" aria-hidden="true" />
+          {badge}
+        </li>
+      ))}
+    </ul>
+  </div>
 );
 
 const STEPS: { icon: LucideIcon; title: string; description: string }[] = [
@@ -26,7 +32,7 @@ export const HomeSteps = () => (
     <ol className="mt-12 grid gap-4 md:grid-cols-3 md:gap-6">
       {STEPS.map(({ icon: Icon, title, description }) => (
         <li key={title} className="rounded-lg border bg-card p-8 text-center">
-          <Icon className="mx-auto h-9 w-9 text-primary" strokeWidth={1.5} aria-hidden="true" />
+          <Icon className="mx-auto h-9 w-9 text-foreground/70" strokeWidth={1.5} aria-hidden="true" />
           <h3 className="mt-5 text-xl font-semibold">{title}</h3>
           <p className="mt-2 text-muted-foreground">{description}</p>
         </li>
@@ -50,15 +56,15 @@ export const Scrapbook = () => (
     <div className="container py-20 md:py-28">
       <div className="text-center">
         <h2 className="text-3xl font-bold tracking-tight md:text-5xl">
-          The community <em className="font-display">scrapbook</em>
+          The community <em className="font-display text-primary">scrapbook</em>
         </h2>
         <p className="mt-4 text-background/70">A wall for everyone’s best strips. These are sample prints for now.</p>
       </div>
 
       <ul className="mx-auto mt-14 grid max-w-5xl grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 md:gap-x-10 md:gap-y-12">
         {SCRAPS.map(({ image, alt, caption, position }) => (
-          <li key={image} className={`bg-white p-2.5 pb-3 text-slate-800 shadow-2xl md:p-4 ${position}`}>
-            <img src={`/samples/${image}.svg`} alt={alt} width={800} height={600} className="aspect-square w-full object-cover" />
+          <li key={image} className={`bg-white p-2.5 pb-3 text-[#1c1714] shadow-2xl md:p-4 ${position}`}>
+            <MoodPhoto image={image} alt={alt} className="aspect-square" />
             <p className="mt-3 text-center font-marker text-sm md:text-lg">{caption}</p>
           </li>
         ))}
@@ -107,7 +113,7 @@ export const About = () => (
           <ul className="mt-3 space-y-2">
             {TOOLS.map(({ href, label }) => (
               <li key={label}>
-                <a href={href} className="text-primary underline-offset-4 hover:underline">
+                <a href={href} className="underline decoration-primary decoration-2 underline-offset-4 hover:text-muted-foreground">
                   {label}
                 </a>
               </li>

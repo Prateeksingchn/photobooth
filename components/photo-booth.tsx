@@ -45,6 +45,8 @@ export default function PhotoBooth() {
   const isMobile = useMediaQuery("(max-width: 640px)")
   const [isCameraInitialized, setIsCameraInitialized] = useState(false)
   const [manualCapture, setManualCapture] = useState(false)
+  // True from the last shot of a new strip until it has finished printing
+  const [isPrinting, setIsPrinting] = useState(false)
 
   const format = getFormat(setup.format)
   const paper = getPaper(setup.paper)
@@ -86,16 +88,13 @@ export default function PhotoBooth() {
       })
   }, [inStudio, toast])
 
-  // Load photos and the setup they were taken with. A strip in progress goes
-  // straight back to the studio.
+  // Load photos and the setup they were taken with. The booth still opens on the
+  // format step, with those choices already selected.
   useEffect(() => {
     const savedPhotos = localStorage.getItem("photobooth-photos")
     const restored: string[] = savedPhotos ? JSON.parse(savedPhotos) : []
     setPhotos(restored)
     setSetup(parseSetup(localStorage.getItem("photobooth-setup")))
-    if (restored.length > 0) {
-      setStep("studio")
-    }
     setPhotosLoaded(true)
   }, [])
 
@@ -135,6 +134,7 @@ export default function PhotoBooth() {
     if (photos.length === shotCount - 1 && photoToRetake === null) {
       setTimeout(() => {
         setShowConfetti(true)
+        setIsPrinting(true)
         setActiveTab("strip")
         toast({
           title: "Photo strip complete!",
@@ -255,7 +255,7 @@ export default function PhotoBooth() {
     })
   }
 
-  // The saved photos decide which step to show first
+  // The format step needs to know how many photos are already on the strip
   if (!photosLoaded) {
     return <div className="min-h-[70vh]" />
   }
@@ -342,7 +342,6 @@ export default function PhotoBooth() {
                 id="sound-mode"
                 checked={soundEnabled}
                 onCheckedChange={setSoundEnabled}
-                className="data-[state=checked]:bg-blue-600"
               />
               <Button
                 variant={cameraActive ? "outline" : "destructive"}
@@ -368,7 +367,7 @@ export default function PhotoBooth() {
               transition={{ duration: 0.2 }}
             >
               <TabsContent value="camera" className="mt-0">
-                <Card className="overflow-hidden border border-gray-200 shadow-lg rounded-lg">
+                <Card className="overflow-hidden border border-border shadow-lg rounded-lg">
                   <CardContent className="p-0">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                       {/* Camera section */}
@@ -390,7 +389,7 @@ export default function PhotoBooth() {
                       </div>
 
                       {/* Controls section */}
-                      <div className="lg:col-span-4 p-6 bg-gray-50">
+                      <div className="lg:col-span-4 p-6 bg-muted/60">
                         <div className="space-y-6">
                           {/* Filter and controls */}
                           <div className="space-y-4">
@@ -410,7 +409,6 @@ export default function PhotoBooth() {
                                             id="sound-toggle"
                                             checked={soundEnabled}
                                             onCheckedChange={setSoundEnabled}
-                                            className="data-[state=checked]:bg-blue-600"
                                           />
                                         </div>
                                       </TooltipTrigger>
@@ -441,7 +439,7 @@ export default function PhotoBooth() {
                                   <Button
                                     onClick={startPhotoSequence}
                                     disabled={isCapturing || !cameraActive}
-                                    className="bg-blue-600 hover:bg-blue-700 min-w-[120px]"
+                                    className="min-w-[120px]"
                                   >
                                     {isCapturing ? (
                                       <>
@@ -497,7 +495,7 @@ export default function PhotoBooth() {
                                         <img
                                           src={photos[index]}
                                           alt={`Photo ${index + 1}`}
-                                          className="w-full h-full object-cover rounded-md border border-gray-200"
+                                          className="w-full h-full object-cover rounded-md border border-border"
                                         />
                                         <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity rounded-md flex items-center justify-center gap-2">
                                           <Button
@@ -519,8 +517,8 @@ export default function PhotoBooth() {
                                         </div>
                                       </>
                                     ) : (
-                                      <div className="w-full h-full rounded-md border-2 border-dashed border-gray-200 flex items-center justify-center">
-                                        <span className="text-sm text-gray-400">
+                                      <div className="w-full h-full rounded-md border-2 border-dashed border-border flex items-center justify-center">
+                                        <span className="text-sm text-muted-foreground">
                                           Photo {index + 1}
                                         </span>
                                       </div>
@@ -538,12 +536,14 @@ export default function PhotoBooth() {
               </TabsContent>
 
               <TabsContent value="strip" className="mt-0">
-                <Card className="overflow-hidden border border-gray-200 shadow-sm">
+                <Card className="overflow-hidden border border-border shadow-sm">
                   <CardContent className="p-6">
                     <PhotoStrip
                       photos={photos}
                       format={format}
                       paper={paper}
+                      isPrinting={isPrinting}
+                      onPrinted={() => setIsPrinting(false)}
                       onDownload={downloadPhotoStrip}
                       onReset={resetPhotos}
                       onRetake={handleRetakePhoto}

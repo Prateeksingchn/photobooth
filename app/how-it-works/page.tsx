@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import { MoodPhoto } from "@/components/site/mood-photo"
 import { SampleStrip } from "@/components/site/sample-strip"
 import { Header } from "../landingPage/Header"
 import { Footer } from "../landingPage/Footer"
@@ -14,7 +15,7 @@ const TERMS = ["Loaded by hand", "Lit by your lamp", "Developed in seconds", "Cu
 
 const polaroid = (image: string, caption: string, rotation: string) => (
   <div aria-hidden="true" className={`mx-auto w-full max-w-sm bg-white p-4 shadow-2xl ring-1 ring-black/5 ${rotation}`}>
-    <img src={`/samples/${image}.svg`} alt="" width={800} height={600} className="h-auto w-full" />
+    <MoodPhoto image={image} />
     <p className="mt-3 text-center font-marker text-lg">{caption}</p>
   </div>
 )
@@ -95,7 +96,7 @@ export default function HowItWorksPage() {
           <div className="container py-20 text-center">
             <h2 className="text-3xl font-bold tracking-tight md:text-5xl">The booth is free. Hop in.</h2>
             <p className="mt-4 text-background/70">A full strip takes less than a minute.</p>
-            <Button asChild className="mt-8 h-12 px-8 text-base">
+            <Button asChild variant="secondary" className="mt-8 h-12 px-8 text-base">
               <Link href="/photobooth">Step into the booth</Link>
             </Button>
           </div>

@@ -5,6 +5,7 @@ import { Download, RefreshCw, Pencil, Loader2 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { StripPrint } from "@/components/booth/strip-print"
 import type { PaperStock, StripFormat } from "@/lib/booth-options"
 import { TEMPLATES, getStripLayout, renderStrip, type TemplateId } from "@/lib/strip-renderer"
 
@@ -12,15 +13,19 @@ interface PhotoStripProps {
   photos: string[]
   format: StripFormat
   paper: PaperStock
+  /** The strip was just completed, so feed it out instead of showing it at once */
+  isPrinting: boolean
+  onPrinted: () => void
   onDownload: (template: TemplateId) => void
   onReset: () => void
   onRetake: (index: number) => void
 }
 
-export function PhotoStrip({ photos, format, paper, onDownload, onReset, onRetake }: PhotoStripProps) {
+export function PhotoStrip({ photos, format, paper, isPrinting, onPrinted, onDownload, onReset, onRetake }: PhotoStripProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [selectedTemplate, setSelectedTemplate] = useState<TemplateId>("classic")
   const [isRendering, setIsRendering] = useState<boolean>(false)
+  const [hasPreview, setHasPreview] = useState<boolean>(false)
   const [isDownloading, setIsDownloading] = useState<boolean>(false)
 
   const shotCount = format.shots
@@ -41,6 +46,7 @@ export function PhotoStrip({ photos, format, paper, onDownload, onReset, onRetak
         canvas.width = strip.width
         canvas.height = strip.height
         canvas.getContext("2d")?.drawImage(strip, 0, 0)
+        setHasPreview(true)
       })
       .catch((error) => console.error("Preview error:", error))
       .finally(() => {
@@ -149,12 +155,19 @@ export function PhotoStrip({ photos, format, paper, onDownload, onReset, onRetak
               )}
             </AnimatePresence>
 
-            <canvas
-              ref={canvasRef}
-              role="img"
-              aria-label={`Your ${shotCount}-photo strip on ${paper.name} paper`}
-              className="max-h-[80vh] max-w-full shadow-lg ring-1 ring-black/10"
-            />
+            <StripPrint
+              printing={isPrinting}
+              ready={hasPreview}
+              frameTops={layout.cells.map((cell) => cell.y / layout.height)}
+              onPrinted={onPrinted}
+            >
+              <canvas
+                ref={canvasRef}
+                role="img"
+                aria-label={`Your ${shotCount}-photo strip on ${paper.name} paper`}
+                className="block max-h-[80vh] max-w-full shadow-lg ring-1 ring-black/10"
+              />
+            </StripPrint>
           </div>
 
           <p className="text-center text-sm text-muted-foreground">

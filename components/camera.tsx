@@ -438,7 +438,7 @@ export function Camera({
         <Button
           onClick={handleManualCapture}
           disabled={!canUseShutter}
-          className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-white/90 hover:bg-white"
+          className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-white/90 text-foreground hover:bg-white"
         >
           <CameraIcon className="h-6 w-6" />
         </Button>
