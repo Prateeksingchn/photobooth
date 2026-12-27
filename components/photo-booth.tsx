@@ -1,53 +1,66 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef, type CSSProperties } from "react"
 import { Camera } from "@/components/camera"
 import { PhotoStrip } from "@/components/photo-strip"
 import { FilterSelector } from "@/components/filter-selector"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useToast } from "@/hooks/use-toast"
-import { CameraOff, CameraIcon, CameraIcon as CameraLucide, Image, Trash2, Download, Share2 } from "lucide-react"
+import { CameraOff, CameraIcon, Image, Trash2, SlidersHorizontal } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { useMediaQuery } from "@/hooks/use-media-query"
-import { Confetti } from "@/components/confetti"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Loader2, SlidersHorizontal } from "lucide-react"
 import { FormatStep } from "@/components/booth/format-step"
 import { FilmStep } from "@/components/booth/film-step"
 import { BoothTransition } from "@/components/booth/booth-transition"
+import { PrintView } from "@/components/booth/print-view"
+import { POST_SHOT_MS } from "@/components/booth/shot-prompts"
+import { ViewfinderHud } from "@/components/booth/viewfinder-hud"
+import { readout, studioButton, studioSwitch, studioTab, studioTabsList } from "@/components/booth/studio-styles"
 import { DEFAULT_SETUP, getFilm, getFormat, getPaper, parseSetup, type BoothSetup } from "@/lib/booth-options"
-import { renderStrip, type TemplateId } from "@/lib/strip-renderer"
 import { SOUND_STORAGE_KEY, isSoundEnabled } from "@/lib/sound"
 
-type BoothStep = "format" | "film" | "studio"
+type BoothStep = "format" | "film" | "studio" | "print"
+
+const PHOTOS_STORAGE_KEY = "photobooth-photos"
+const SETUP_STORAGE_KEY = "photobooth-setup"
+
+// A smaller readout, for text at the edges of the studio
+const edgeLabel = "font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground"
 
 export default function PhotoBooth() {
+  const [visit, setVisit] = useState(0)
+
+  // A new key remounts the booth, so no state can survive starting over
+  const startOver = () => {
+    localStorage.removeItem(PHOTOS_STORAGE_KEY)
+    localStorage.removeItem(SETUP_STORAGE_KEY)
+    setVisit((n) => n + 1)
+  }
+
+  return <BoothVisit key={visit} onStartOver={startOver} />
+}
+
+function BoothVisit({ onStartOver }: { onStartOver: () => void }) {
   const [photos, setPhotos] = useState<string[]>([])
   const [photosLoaded, setPhotosLoaded] = useState(false)
   const [step, setStep] = useState<BoothStep>("format")
-  const [isEntering, setIsEntering] = useState(false)
+  // Closes over the wizard, then stays at the edges of the studio
+  const [showCurtain, setShowCurtain] = useState(false)
   const [setup, setSetup] = useState<BoothSetup>(DEFAULT_SETUP)
   const [isCameraSupported, setIsCameraSupported] = useState<boolean>(true)
   const [isCapturing, setIsCapturing] = useState<boolean>(false)
   const [activeTab, setActiveTab] = useState<string>("camera")
   const [cameraActive, setCameraActive] = useState<boolean>(true)
-  const [showConfetti, setShowConfetti] = useState<boolean>(false)
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true)
   const [photoToRetake, setPhotoToRetake] = useState<number | null>(null)
-  const [downloadFormat, setDownloadFormat] = useState<"jpeg" | "png">("jpeg")
-  const [downloadQuality, setDownloadQuality] = useState<number>(0.9)
-  const [isDownloading, setIsDownloading] = useState(false)
   const { toast } = useToast()
-  const isMobile = useMediaQuery("(max-width: 640px)")
   const [isCameraInitialized, setIsCameraInitialized] = useState(false)
   const [manualCapture, setManualCapture] = useState(false)
-  // True from the last shot of a new strip until it has finished printing
-  const [isPrinting, setIsPrinting] = useState(false)
+  const completionTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(completionTimer.current), [])
 
   const format = getFormat(setup.format)
   const paper = getPaper(setup.paper)
@@ -92,10 +105,10 @@ export default function PhotoBooth() {
   // Load photos and the setup they were taken with. The booth still opens on the
   // format step, with those choices already selected.
   useEffect(() => {
-    const savedPhotos = localStorage.getItem("photobooth-photos")
+    const savedPhotos = localStorage.getItem(PHOTOS_STORAGE_KEY)
     const restored: string[] = savedPhotos ? JSON.parse(savedPhotos) : []
     setPhotos(restored)
-    setSetup(parseSetup(localStorage.getItem("photobooth-setup")))
+    setSetup(parseSetup(localStorage.getItem(SETUP_STORAGE_KEY)))
     setSoundEnabled(isSoundEnabled())
     setPhotosLoaded(true)
   }, [])
@@ -104,14 +117,14 @@ export default function PhotoBooth() {
   // until the saved photos are loaded, so the initial empty list can't erase them.
   useEffect(() => {
     if (photosLoaded) {
-      localStorage.setItem("photobooth-photos", JSON.stringify(photos))
+      localStorage.setItem(PHOTOS_STORAGE_KEY, JSON.stringify(photos))
     }
   }, [photos, photosLoaded])
 
   // Save the setup, so a reload keeps the same strip length and paper
   useEffect(() => {
     if (photosLoaded) {
-      localStorage.setItem("photobooth-setup", JSON.stringify(setup))
+      localStorage.setItem(SETUP_STORAGE_KEY, JSON.stringify(setup))
     }
   }, [setup, photosLoaded])
 
@@ -134,17 +147,11 @@ export default function PhotoBooth() {
       setPhotos((prev) => [...prev, photoData])
     }
 
-    // Once the strip is full, show confetti and switch to the strip tab
-    if (photos.length === shotCount - 1 && photoToRetake === null) {
-      setTimeout(() => {
-        setShowConfetti(true)
-        setIsPrinting(true)
-        setActiveTab("strip")
-        toast({
-          title: "Photo strip complete!",
-          description: `All ${shotCount} photos captured. View your photo strip!`,
-        })
-      }, 500)
+    // Once the strip is full, go straight to the print view. A timed sequence says
+    // its closing prompt first, the manual shutter has none.
+    const photoTotal = photoToRetake !== null ? photos.length : photos.length + 1
+    if (photoTotal >= shotCount) {
+      completionTimer.current = setTimeout(() => setStep("print"), isCapturing ? POST_SHOT_MS + 100 : 500)
     }
   }
 
@@ -162,6 +169,7 @@ export default function PhotoBooth() {
   }
 
   const resetPhotos = () => {
+    clearTimeout(completionTimer.current)
     setPhotos([])
     setActiveTab("camera")
     setPhotoToRetake(null)
@@ -172,12 +180,15 @@ export default function PhotoBooth() {
   }
 
   const openSetup = () => {
+    clearTimeout(completionTimer.current)
+    setShowCurtain(false)
     setPhotoToRetake(null)
     setActiveTab("camera")
     setStep("format")
   }
 
   const handleRetakePhoto = (index: number) => {
+    clearTimeout(completionTimer.current)
     setPhotoToRetake(index)
     setActiveTab("camera")
     toast({
@@ -201,57 +212,13 @@ export default function PhotoBooth() {
     }
   }
 
-  // Enhanced download function with better error handling
-  const downloadPhotoStrip = async (template: TemplateId = "classic") => {
-    if (photos.length < shotCount) {
-      toast({
-        title: "Need more photos",
-        description: `Take ${shotCount - photos.length} more ${shotCount - photos.length === 1 ? "photo" : "photos"} to complete your strip.`,
-        variant: "destructive",
-      })
-      return
-    }
-
-    setIsDownloading(true)
-
-    try {
-      const now = new Date()
-      const canvas = await renderStrip({ photos, format, paper, template, date: now })
-
-      // Convert to high-quality JPEG
-      const dataUrl = canvas.toDataURL('image/jpeg', 1.0)
-      
-      // Create download link
-      const link = document.createElement('a')
-      const timestamp = now.toISOString().split('T')[0]
-      link.download = `snapbooth-${template}-${timestamp}.jpg`
-      link.href = dataUrl
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-
-      toast({
-        title: "Download successful!",
-        description: "Your photo strip has been saved.",
-      })
-    } catch (error) {
-      console.error('Download error:', error)
-      toast({
-        title: "Download failed",
-        description: "There was an error creating your photo strip. Please try again.",
-        variant: "destructive",
-      })
-    } finally {
-      setIsDownloading(false)
-    }
-  }
-
   // Enhanced delete functionality
   const handleDelete = (index: number) => {
+    clearTimeout(completionTimer.current)
     const newPhotos = [...photos]
     newPhotos.splice(index, 1)
     setPhotos(newPhotos)
-    localStorage.setItem("photobooth-photos", JSON.stringify(newPhotos))
+    localStorage.setItem(PHOTOS_STORAGE_KEY, JSON.stringify(newPhotos))
     
     toast({
       title: "Photo deleted",
@@ -261,25 +228,26 @@ export default function PhotoBooth() {
 
   // The format step needs to know how many photos are already on the strip
   if (!photosLoaded) {
-    return <div className="min-h-[70vh]" />
+    return <div className="format-page min-h-[80vh]" />
   }
 
   // Rendered at the same place in every step, so changing step can't restart it
-  const transition = isEntering && (
+  const curtain = showCurtain && (
     <BoothTransition
       onCovered={() => {
-        setStep("studio")
+        // A strip that was full before a reload only needs printing
+        setStep(photos.length >= shotCount ? "print" : "studio")
         window.scrollTo(0, 0)
       }}
-      onDone={() => setIsEntering(false)}
     />
   )
 
-  if (step !== "studio") {
+
+  if (step === "format" || step === "film") {
     return (
-      <div className="mx-auto max-w-5xl">
-        {transition}
-        <div className="py-8">
+      <div className={`container ${step === "format" ? "format-page" : ""}`}>
+        {curtain}
+        <div className="mx-auto max-w-6xl pb-4 pt-6 md:pt-10">
           {step === "format" ? (
             <FormatStep
               format={setup.format}
@@ -295,7 +263,7 @@ export default function PhotoBooth() {
               film={setup.film}
               onFilmChange={(film) => updateSetup({ film })}
               onBack={() => setStep("format")}
-              onConfirm={() => setIsEntering(true)}
+              onConfirm={() => setShowCurtain(true)}
             />
           )}
         </div>
@@ -303,262 +271,267 @@ export default function PhotoBooth() {
     )
   }
 
+  if (step === "print") {
+    return (
+      <div className="min-h-[80vh] px-4 pb-16 pt-10 md:pt-16 sm:px-[calc(4vw+1.5rem)]">
+        {curtain}
+        <PrintView
+          photos={photos}
+          format={format}
+          paper={paper}
+          // The curtains belong to the dark studio. The loader still covers them here.
+          onDeveloped={() => setShowCurtain(false)}
+          onStartOver={onStartOver}
+        />
+      </div>
+    )
+  }
+
+  const film = getFilm(setup.film)
+  const twoDigits = (n: number) => String(n).padStart(2, "0")
+  // The frame about to be exposed. It stays on the last one once the strip is full.
+  const frame = twoDigits(photoToRetake !== null ? photoToRetake + 1 : Math.min(photos.length + 1, shotCount))
+  const frameTotal = twoDigits(shotCount)
+
+  // Never wider than 40rem, and narrower on short screens to keep the shutter in view
+  const stageWidth = { "--stage-width": "clamp(30rem, calc((100svh - 24.75rem) * 16 / 9), 40rem)" } as CSSProperties
+
   return (
-    <div className="mx-auto max-w-7xl">
-      {transition}
-      <div className="py-8">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div className="studio min-h-[calc(100svh-4rem-1px)] px-4 pb-12 pt-10 md:pt-16 sm:px-[calc(4vw+1.5rem)]" style={stageWidth}>
+      {curtain}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="mx-auto w-full max-w-[110rem]">
+        <div className="mb-4 grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-4 lg:grid-cols-[1fr_auto_1fr]">
           <div>
-            <h1 className="font-display text-3xl font-bold">The studio</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {format.name}: {shotCount} shots on {paper.name} paper
+            <h1 className="font-display text-3xl font-bold text-white">The Studio</h1>
+            <p className={`mt-1 ${edgeLabel}`}>
+              {format.name} / {paper.name} paper
               <span
-                className="ml-2 inline-block h-3 w-3 rounded-full align-middle ring-1 ring-black/20"
+                className="ml-2 inline-block h-3 w-3 align-middle ring-1 ring-white/40"
                 style={{ backgroundColor: paper.color }}
                 aria-hidden="true"
               />
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={openSetup} disabled={isCapturing}>
-            <SlidersHorizontal className="h-4 w-4" />
+          <TabsList className={`col-span-2 row-start-2 grid w-full grid-cols-2 lg:col-span-1 lg:col-start-2 lg:row-start-1 ${studioTabsList}`}>
+            <TabsTrigger value="camera" className={studioTab}>
+              <CameraIcon />
+              Camera
+            </TabsTrigger>
+            <TabsTrigger value="strip" className={studioTab}>
+              <Image />
+              Photos ({photos.length}/{shotCount})
+            </TabsTrigger>
+          </TabsList>
+          <Button
+            variant="outline"
+            onClick={openSetup}
+            disabled={isCapturing}
+            className={`h-10 justify-self-end lg:col-start-3 ${studioButton}`}
+          >
+            <SlidersHorizontal />
             Change setup
           </Button>
         </div>
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <div className="flex items-center justify-between mb-6">
-            <TabsList className="grid w-full max-w-md grid-cols-2">
-              <TabsTrigger value="camera" className="relative">
-                <div className="flex items-center gap-2">
-                  <CameraIcon className="h-4 w-4" />
-                  <span>Camera</span>
-                </div>
-              </TabsTrigger>
-              <TabsTrigger value="strip" className="relative">
-                <div className="flex items-center gap-2">
-                  <Image className="h-4 w-4" />
-                  <span>Photos ({photos.length}/{shotCount})</span>
-                </div>
-              </TabsTrigger>
-            </TabsList>
 
-            <div className="flex items-center gap-3">
-              <Switch
-                id="sound-mode"
-                checked={soundEnabled}
-                onCheckedChange={setSoundEnabled}
-              />
-              <Button
-                variant={cameraActive ? "outline" : "destructive"}
-                size="icon"
-                onClick={toggleCamera}
-                className="transition-all duration-200"
-              >
-                {cameraActive ? (
-                  <CameraIcon className="h-4 w-4" />
-                ) : (
-                  <CameraOff className="h-4 w-4" />
-                )}
-              </Button>
-            </div>
-          </div>
+        <div className={`mx-auto mb-4 flex w-full max-w-[var(--stage-width)] items-center gap-4 ${readout}`}>
+          <p>Get ready for {shotCount} snaps</p>
+          <span className="flex-1 border-b-2 border-dotted border-white/25" aria-hidden="true" />
+          <p className="text-primary">{film.iso}</p>
+        </div>
 
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
-            >
-              <TabsContent value="camera" className="mt-0">
-                <Card className="overflow-hidden border border-border shadow-lg rounded-lg">
-                  <CardContent className="p-0">
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                      {/* Camera section */}
-                      <div className="lg:col-span-8">
-                        <div className="relative aspect-video">
-                          <Camera
-                            onCapture={handleCapture}
-                            filter={setup.film}
-                            isCapturing={isCapturing}
-                            setIsCapturing={setIsCapturing}
-                            photoCount={photos.length}
-                            shotCount={shotCount}
-                            cameraActive={cameraActive}
-                            soundEnabled={soundEnabled}
-                            isRetaking={photoToRetake !== null}
-                            manualCapture={manualCapture}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+          >
+            <TabsContent value="camera" className="mt-0">
+              {/* Equal side columns keep the viewfinder in the center. Narrower screens stack them under it. */}
+              <div className="mx-auto grid max-w-[var(--stage-width)] items-start gap-6 xl:max-w-none xl:grid-cols-[minmax(11.5rem,1fr)_minmax(0,var(--stage-width))_minmax(11.5rem,1fr)]">
+                {/* Camera section */}
+                <div className="min-w-0 border bg-card xl:col-start-2 xl:row-start-1">
+                  <div className={`flex items-center gap-3 px-4 py-2.5 text-[10px] sm:text-xs ${readout}`}>
+                    <span className={`h-2 w-2 shrink-0 rounded-full bg-primary ${isCapturing ? "motion-safe:animate-pulse" : ""}`} aria-hidden="true" />
+                    <span data-testid="booth-status">{isCapturing ? "Exposing" : "Optical viewfinder"}</span>
+                    <span className="ml-auto h-3 w-px bg-white/25" aria-hidden="true" />
+                    <span className="whitespace-nowrap">Exp {frame}/{frameTotal}</span>
+                  </div>
+
+                  <div className="relative aspect-video">
+                    <Camera
+                      onCapture={handleCapture}
+                      filter={setup.film}
+                      isCapturing={isCapturing}
+                      setIsCapturing={setIsCapturing}
+                      photoCount={photos.length}
+                      shotCount={shotCount}
+                      cameraActive={cameraActive}
+                      soundEnabled={soundEnabled}
+                      isRetaking={photoToRetake !== null}
+                      manualCapture={manualCapture}
+                    />
+                    <ViewfinderHud filmName={film.name} />
+                  </div>
+
+                  <Button
+                    onClick={startPhotoSequence}
+                    disabled={isCapturing || !cameraActive}
+                    className={`h-14 w-full justify-between border-y bg-black/60 px-5 text-sm text-white hover:bg-white/10 ${isCapturing ? "disabled:opacity-100" : ""} ${studioButton}`}
+                  >
+                    <span className="text-sm">
+                      {isCapturing
+                        ? "Winding..."
+                        : photoToRetake !== null
+                          ? "Retake Photo"
+                          : photos.length < shotCount
+                            ? "Wind & Shoot"
+                            : "New Strip"}
+                    </span>
+                    <span
+                      className="flex size-8 items-center justify-center rounded-full border border-white/40"
+                      aria-hidden="true"
+                    >
+                      <span className={`size-4 rounded-full bg-primary ${isCapturing ? "motion-safe:animate-pulse" : ""}`} />
+                    </span>
+                  </Button>
+
+                  <div className={`flex items-center justify-between gap-4 px-4 py-2.5 text-muted-foreground ${readout}`}>
+                    <span>Tint: <span className="text-foreground">{film.name}</span></span>
+                    <span className="whitespace-nowrap text-foreground" data-testid="frame-count">{frame} / {frameTotal}</span>
+                  </div>
+                </div>
+
+                {/* Camera settings, tucked into the right edge */}
+                <div
+                  className="flex flex-wrap items-center gap-x-5 gap-y-3 xl:col-start-3 xl:row-start-1 xl:w-[11.5rem] xl:flex-col xl:items-stretch xl:justify-self-end"
+                  data-testid="studio-controls"
+                >
+                  <div className="w-full sm:w-auto xl:w-full">
+                    <FilterSelector currentFilter={setup.film} onChange={(film) => updateSetup({ film })} />
+                  </div>
+
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div className="flex items-center justify-between gap-3">
+                          <Label htmlFor="sound-toggle" className={edgeLabel}>Sound</Label>
+                          <Switch
+                            id="sound-toggle"
+                            checked={soundEnabled}
+                            onCheckedChange={setSoundEnabled}
+                            className={studioSwitch}
                           />
                         </div>
-                      </div>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {soundEnabled ? 'Disable' : 'Enable'} sound effects
+                      </TooltipContent>
+                    </Tooltip>
 
-                      {/* Controls section */}
-                      <div className="lg:col-span-4 p-6 bg-muted/60">
-                        <div className="space-y-6">
-                          {/* Filter and controls */}
-                          <div className="space-y-4">
-                            <FilterSelector currentFilter={setup.film} onChange={(film) => updateSetup({ film })} />
-                            
-                            <div className="flex flex-col gap-4">
-                              {/* Camera controls */}
-                              <div className="space-y-3">
-                                <Label className="text-sm font-medium">Camera Controls</Label>
-                                <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-                                  <TooltipProvider>
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <div className="flex items-center gap-2">
-                                          <Label htmlFor="sound-toggle" className="text-sm">Sound</Label>
-                                          <Switch
-                                            id="sound-toggle"
-                                            checked={soundEnabled}
-                                            onCheckedChange={setSoundEnabled}
-                                          />
-                                        </div>
-                                      </TooltipTrigger>
-                                      <TooltipContent>
-                                        {soundEnabled ? 'Disable' : 'Enable'} sound effects
-                                      </TooltipContent>
-                                    </Tooltip>
-                                  </TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div className="flex items-center justify-between gap-3">
+                          <Label htmlFor="manual-capture" className={edgeLabel}>
+                            <span className="sr-only">Manual capture</span>
+                            <span aria-hidden="true">
+                              Mode: <span className={manualCapture ? "text-primary" : "text-foreground"}>{manualCapture ? "Manual" : "Auto"}</span>
+                            </span>
+                          </Label>
+                          <Switch
+                            id="manual-capture"
+                            checked={manualCapture}
+                            onCheckedChange={setManualCapture}
+                            className={studioSwitch}
+                          />
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {manualCapture ? 'Auto' : 'Manual'} capture mode
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
 
-                                  <TooltipProvider>
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <div className="flex items-center gap-2">
-                                          <Label htmlFor="manual-capture" className="text-sm">Manual Capture</Label>
-                                          <Switch
-                                            id="manual-capture"
-                                            checked={manualCapture}
-                                            onCheckedChange={setManualCapture}
-                                          />
-                                        </div>
-                                      </TooltipTrigger>
-                                      <TooltipContent>
-                                        {manualCapture ? 'Auto' : 'Manual'} capture mode
-                                      </TooltipContent>
-                                    </Tooltip>
-                                  </TooltipProvider>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={toggleCamera}
+                    aria-label={cameraActive ? "Turn camera off" : "Turn camera on"}
+                    className={`ml-auto size-9 rounded-none ${cameraActive ? "" : "border-primary text-primary hover:text-primary"}`}
+                  >
+                    {cameraActive ? <CameraIcon /> : <CameraOff />}
+                  </Button>
+                </div>
 
-                                  <Button
-                                    onClick={startPhotoSequence}
-                                    disabled={isCapturing || !cameraActive}
-                                    className="min-w-[120px]"
-                                  >
-                                    {isCapturing ? (
-                                      <>
-                                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                        Capturing...
-                                      </>
-                                    ) : (
-                                      <>
-                                        <CameraIcon className="h-4 w-4 mr-2" />
-                                        {photoToRetake !== null ? "Retake Photo" : 
-                                         photos.length < shotCount ? "Take Photos" : "New Strip"}
-                                      </>
-                                    )}
-                                  </Button>
-                                </div>
+                {/* Photos so far, down the left edge */}
+                {photos.length > 0 && (
+                  <div className="space-y-3 xl:col-start-1 xl:row-start-1">
+                    <div className="flex items-center justify-between xl:w-28 xl:flex-col xl:items-start xl:gap-1">
+                      <h2 className={edgeLabel}>Preview ({photos.length}/{shotCount})</h2>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={resetPhotos}
+                        className={`text-primary hover:bg-primary/10 hover:text-primary xl:-ml-2.5 ${studioButton} text-[10px]`}
+                      >
+                        <Trash2 />
+                        Clear All
+                      </Button>
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-2 xl:w-28 xl:grid-cols-1">
+                      {[...Array(shotCount)].map((_, index) => (
+                        <div key={index} className="group relative aspect-[4/3]">
+                          {photos[index] ? (
+                            <>
+                              <img
+                                src={photos[index]}
+                                alt={`Photo ${index + 1}`}
+                                className={`h-full w-full border object-cover ${photoToRetake === index ? "border-primary" : ""}`}
+                              />
+                              <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/60 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => handleRetakePhoto(index)}
+                                  aria-label={`Retake photo ${index + 1}`}
+                                  className="h-8 w-8 rounded-none text-white hover:bg-white/20 hover:text-white"
+                                >
+                                  <CameraIcon />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => handleDelete(index)}
+                                  aria-label={`Delete photo ${index + 1}`}
+                                  className="h-8 w-8 rounded-none text-primary hover:bg-primary/20 hover:text-primary"
+                                >
+                                  <Trash2 />
+                                </Button>
                               </div>
-
-                              {/* Capture mode */}
-                              <div className="flex items-center justify-between">
-                                <Label className="text-sm font-medium">Capture Mode</Label>
-                                <Switch
-                                  id="manual-capture"
-                                  checked={manualCapture}
-                                  onCheckedChange={setManualCapture}
-                                />
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Preview section */}
-                          {photos.length > 0 && (
-                            <div className="space-y-4">
-                              <div className="flex items-center justify-between">
-                                <h3 className="text-sm font-medium">Preview ({photos.length}/{shotCount})</h3>
-                                {photos.length > 0 && (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={resetPhotos}
-                                    className="text-red-500 hover:text-red-600 hover:bg-red-50"
-                                  >
-                                    <Trash2 className="h-4 w-4 mr-2" />
-                                    Clear All
-                                  </Button>
-                                )}
-                              </div>
-                              
-                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                {[...Array(shotCount)].map((_, index) => (
-                                  <div key={index} className="relative aspect-[4/3] group">
-                                    {photos[index] ? (
-                                      <>
-                                        <img
-                                          src={photos[index]}
-                                          alt={`Photo ${index + 1}`}
-                                          className="w-full h-full object-cover rounded-md border border-border"
-                                        />
-                                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity rounded-md flex items-center justify-center gap-2">
-                                          <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            onClick={() => handleRetakePhoto(index)}
-                                            className="h-8 w-8 text-white hover:text-white hover:bg-white/20"
-                                          >
-                                            <CameraIcon className="h-4 w-4" />
-                                          </Button>
-                                          <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            onClick={() => handleDelete(index)}
-                                            className="h-8 w-8 text-red-400 hover:text-red-400 hover:bg-red-400/20"
-                                          >
-                                            <Trash2 className="h-4 w-4" />
-                                          </Button>
-                                        </div>
-                                      </>
-                                    ) : (
-                                      <div className="w-full h-full rounded-md border-2 border-dashed border-border flex items-center justify-center">
-                                        <span className="text-sm text-muted-foreground">
-                                          Photo {index + 1}
-                                        </span>
-                                      </div>
-                                    )}
-                                  </div>
-                                ))}
-                              </div>
+                            </>
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center border border-dashed border-input">
+                              <span className={`text-muted-foreground ${readout}`}>{twoDigits(index + 1)}</span>
                             </div>
                           )}
                         </div>
-                      </div>
+                      ))}
                     </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
 
-              <TabsContent value="strip" className="mt-0">
-                <Card className="overflow-hidden border border-border shadow-sm">
-                  <CardContent className="p-6">
-                    <PhotoStrip
-                      photos={photos}
-                      format={format}
-                      paper={paper}
-                      isPrinting={isPrinting}
-                      onPrinted={() => setIsPrinting(false)}
-                      onDownload={downloadPhotoStrip}
-                      onReset={resetPhotos}
-                      onRetake={handleRetakePhoto}
-                    />
-                  </CardContent>
-                </Card>
-              </TabsContent>
-            </motion.div>
-          </AnimatePresence>
-        </Tabs>
-      </div>
+            <TabsContent value="strip" className="mt-0">
+              <div className="border bg-card p-4 sm:p-6">
+                <PhotoStrip photos={photos} shotCount={shotCount} onReset={resetPhotos} onRetake={handleRetakePhoto} />
+              </div>
+            </TabsContent>
+          </motion.div>
+        </AnimatePresence>
+      </Tabs>
     </div>
   )
 }

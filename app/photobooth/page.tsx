@@ -12,7 +12,7 @@ export default function PhotoBoothPage() {
   return (
     <>
       <Header />
-      <main className="container min-h-[80vh] py-6">
+      <main className="min-h-[80vh]">
         <PhotoBooth />
       </main>
       <Footer />

@@ -6,7 +6,7 @@ import { SampleStrip } from "@/components/site/sample-strip";
 
 export const Hero = () => {
   return (
-    <section className="container grid items-center gap-16 overflow-hidden py-16 md:grid-cols-[1.1fr_1fr] md:py-20">
+    <section className="container grid items-center gap-16 overflow-hidden pb-20 pt-10 md:grid-cols-[1.1fr_1fr] md:pb-28 md:pt-10">
       <div>
         <p className="text-sm font-medium text-muted-foreground">Your browser is the booth</p>
         <h1 className="mt-4 text-5xl font-bold leading-[1.08] tracking-tight lg:text-7xl">

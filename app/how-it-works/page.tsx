@@ -8,7 +8,7 @@ import { Footer } from "../landingPage/Footer"
 
 export const metadata: Metadata = {
   title: "How it works",
-  description: "How SnapBooth turns your webcam into a photo booth, in three steps.",
+  description: "How Filmbooth turns your webcam into a photo booth, in three steps.",
 }
 
 const TERMS = ["Loaded by hand", "Lit by your lamp", "Developed in seconds", "Cut to size"]
@@ -23,7 +23,7 @@ const polaroid = (image: string, caption: string, rotation: string) => (
 const STEPS = [
   {
     title: "Set up your strip",
-    body: "Choose two, three or four shots and the paper they print on. Then load one of nine film stocks, from true colour to moody black and white.",
+    body: "Choose two, three or four shots and the paper they print on. Then load one of ten film stocks, from true colour to moody black and white.",
     visual: polaroid("scrap-4", "ready when you are", "-rotate-3"),
   },
   {
@@ -33,7 +33,7 @@ const STEPS = [
   },
   {
     title: "Keep the good ones",
-    body: "Retake any frame that missed, choose a finish and download the strip as a high-quality image. It’s sized for printing at two inches wide.",
+    body: "Sign it with a short note, watch it print, then download the strip as a high-quality image. It’s sized for printing at two inches wide.",
     visual: (
       <SampleStrip
         images={["strip-4", "strip-2", "strip-3"]}
@@ -51,7 +51,7 @@ export default function HowItWorksPage() {
     <>
       <Header />
       <main className="overflow-hidden">
-        <section className="container py-16 text-center md:py-24">
+        <section className="container pb-16 pt-10 text-center md:pb-24 md:pt-12">
           <h1 className="text-5xl font-bold tracking-tight md:text-7xl">
             How the booth <em className="font-display text-primary">works</em>
           </h1>

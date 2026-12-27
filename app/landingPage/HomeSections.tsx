@@ -20,7 +20,7 @@ export const TrustBand = () => (
 
 const STEPS: { icon: LucideIcon; title: string; description: string }[] = [
   { icon: Camera, title: "Snap", description: "Strike a pose before the countdown hits zero." },
-  { icon: Film, title: "Pick a style", description: "Nine film looks, four papers, three strip lengths." },
+  { icon: Film, title: "Pick a style", description: "Ten film looks, four papers, three strip lengths." },
   { icon: Download, title: "Save", description: "Download the strip and send it to whoever blinked." },
 ];
 
@@ -29,7 +29,7 @@ export const HomeSteps = () => (
     <h2 className="text-center text-3xl font-bold tracking-tight md:text-5xl">
       From pose to <em className="font-display text-primary">print</em>
     </h2>
-    <ol className="mt-12 grid gap-4 md:grid-cols-3 md:gap-6">
+    <ol className="mt-12 grid gap-4 md:mt-16 md:grid-cols-3 md:gap-6">
       {STEPS.map(({ icon: Icon, title, description }) => (
         <li key={title} className="rounded-lg border bg-card p-8 text-center">
           <Icon className="mx-auto h-9 w-9 text-foreground/70" strokeWidth={1.5} aria-hidden="true" />
@@ -95,7 +95,7 @@ export const About = () => (
       <h2 className="text-3xl font-bold tracking-tight md:text-4xl">A photo booth without the queue</h2>
       <div className="mt-6 space-y-4 text-lg leading-relaxed text-muted-foreground">
         <p>
-          SnapBooth is a free photo booth that runs in your browser. It works with the camera you already have, so there
+          Filmbooth is a free photo booth that runs in your browser. It works with the camera you already have, so there
           is nothing to install and no coins to find.
         </p>
         <p>

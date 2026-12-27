@@ -6,11 +6,14 @@ import { useToast } from "@/hooks/use-toast"
 import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { CameraIcon, Loader2 } from "lucide-react"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion"
 import { Button } from "@/components/ui/button"
+import { studioButton } from "@/components/booth/studio-styles"
+import { CropGuide } from "@/components/booth/crop-guide"
+import { POST_SHOT_MS, PRE_SHOT_MS, getPostShotPrompt, getPreShotPrompt } from "@/components/booth/shot-prompts"
+import { playCountdownBeep, prepareSound } from "@/lib/sound"
 
 const COUNTDOWN_SECONDS = 3
-const DELAY_BETWEEN_SHOTS_MS = 2000
 const CAPTURE_COOLDOWN_MS = 1000
 
 interface CameraProps {
@@ -43,6 +46,8 @@ export function Camera({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [stream, setStream] = useState<MediaStream | null>(null)
   const [countdown, setCountdown] = useState<number | null>(null)
+  const [prompt, setPrompt] = useState<{ text: string; ms: number } | null>(null)
+  const reduceMotion = useReducedMotion()
   const [progress, setProgress] = useState<number>(0)
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const [isProcessing, setIsProcessing] = useState<boolean>(false)
@@ -80,6 +85,9 @@ export function Camera({
         if (videoRef.current) {
           videoRef.current.srcObject = mediaStream
           setStream(mediaStream)
+        } else {
+          // The camera left the screen before the webcam was ready
+          mediaStream.getTracks().forEach((track) => track.stop())
         }
       } catch (error) {
         console.error("Error accessing camera:", error)
@@ -94,14 +102,12 @@ export function Camera({
     }
 
     setupCamera()
-
-    // Cleanup function
-    return () => {
-      if (stream) {
-        stream.getTracks().forEach((track) => track.stop())
-      }
-    }
   }, [cameraActive, toast])
+
+  // Release the webcam when the stream is replaced or the camera leaves the screen
+  useEffect(() => {
+    return () => stream?.getTracks().forEach((track) => track.stop())
+  }, [stream])
 
   // Run the countdown and take photos until the strip is full. Retakes and
   // manual mode take a single photo.
@@ -113,16 +119,33 @@ export function Camera({
     }
 
     let cancelled = false
+    // The last photo is taken, and only its closing prompt is still showing
+    let isFinishing = false
     let timeoutId: ReturnType<typeof setTimeout> | undefined
     const wait = (ms: number) =>
       new Promise<void>((resolve) => {
         timeoutId = setTimeout(resolve, ms)
       })
+    const showPrompt = async (text: string, ms: number) => {
+      setPrompt({ text, ms })
+      await wait(ms)
+      if (!cancelled) setPrompt(null)
+    }
+    const currentShot = () => ({
+      index: latest.current.photoCount,
+      shotCount: latest.current.shotCount,
+      isRetake: latest.current.isRetaking,
+    })
 
     const runSequence = async () => {
+      prepareSound()
       while (latest.current.isRetaking || latest.current.photoCount < latest.current.shotCount) {
+        await showPrompt(getPreShotPrompt(currentShot()), PRE_SHOT_MS)
+        if (cancelled) return
+
         for (let i = COUNTDOWN_SECONDS; i > 0; i--) {
           setCountdown(i)
+          playCountdownBeep()
           await wait(1000)
           if (cancelled) return
         }
@@ -131,13 +154,16 @@ export function Camera({
         // Read before capturing, because capturing updates these values
         const { isRetaking, manualCapture, photoCount, shotCount } = latest.current
         const isLastShot = isRetaking || manualCapture || photoCount >= shotCount - 1
+        const postShotPrompt = getPostShotPrompt(currentShot())
 
         const captured = await capturePhoto()
         if (cancelled) return
-        if (!captured || isLastShot) break
+        if (!captured) break
 
-        await wait(DELAY_BETWEEN_SHOTS_MS)
+        isFinishing = isLastShot
+        await showPrompt(postShotPrompt, POST_SHOT_MS)
         if (cancelled) return
+        if (isLastShot) break
       }
 
       setIsCapturing(false)
@@ -149,6 +175,9 @@ export function Camera({
       cancelled = true
       clearTimeout(timeoutId)
       setCountdown(null)
+      setPrompt(null)
+      // Leaving during the closing prompt must not start another photo on return
+      if (isFinishing) setIsCapturing(false)
     }
   }, [isCapturing, cameraActive, setIsCapturing])
 
@@ -329,6 +358,14 @@ export function Camera({
           }
         }
         break
+      case "crossprocess":
+        // Green shadows, harder reds and yellow highlights
+        for (let i = 0; i < data.length; i += 4) {
+          data[i] = (data[i] - 128) * 1.2 + 126
+          data[i + 1] = data[i + 1] * 0.95 + 18
+          data[i + 2] = data[i + 2] * 0.75 + 12
+        }
+        break
       case "normal":
       default:
         return
@@ -339,7 +376,7 @@ export function Camera({
 
   return (
     <div className="relative">
-      <Card className={`overflow-hidden aspect-video relative ${filter !== "normal" ? `filter-${filter}` : ""}`}>
+      <Card className={`overflow-hidden aspect-video relative gap-0 rounded-none border-0 bg-black py-0 ${filter !== "normal" ? `filter-${filter}` : ""}`}>
         <AnimatePresence mode="wait">
           {!cameraActive ? (
             <motion.div
@@ -347,7 +384,7 @@ export function Camera({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 flex items-center justify-center bg-muted/80 backdrop-blur-sm"
+              className="absolute inset-0 z-[1] flex items-center justify-center bg-muted/80 backdrop-blur-sm"
             >
               <div className="text-center p-6 rounded-lg">
                 <CameraIcon className="mx-auto h-12 w-12 text-muted-foreground opacity-50" />
@@ -361,7 +398,7 @@ export function Camera({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 flex items-center justify-center bg-background/80 backdrop-blur-sm"
+              className="absolute inset-0 z-[1] flex items-center justify-center bg-background/80 backdrop-blur-sm"
             >
               <div className="text-center">
                 <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
@@ -379,6 +416,8 @@ export function Camera({
           className={`w-full h-full object-cover ${getVideoFilterClass(filter)}`}
         />
 
+        {stream && <CropGuide videoRef={videoRef} />}
+
         <AnimatePresence>
           {countdown !== null && (
             <motion.div
@@ -390,10 +429,10 @@ export function Camera({
               <div className="text-center">
                 <motion.div
                   key={countdown}
-                  initial={{ opacity: 0, scale: 0.5 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 1.5 }}
-                  className="text-7xl font-bold"
+                  initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.6 }}
+                  animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scale: [0.6, 1.25, 1] }}
+                  transition={{ duration: 0.4, ease: "easeOut" }}
+                  className="font-mono text-7xl font-bold"
                 >
                   {countdown}
                 </motion.div>
@@ -405,12 +444,28 @@ export function Camera({
           )}
         </AnimatePresence>
 
+        {/* Always present, so screen readers announce each prompt as it appears */}
+        <div role="status" data-testid="shot-prompt" className="pointer-events-none absolute inset-0 z-[1]">
+          {prompt && (
+            <motion.p
+              key={prompt.text}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: [0, 1, 1, 0] }}
+              transition={{ duration: prompt.ms / 1000, times: [0, 0.2, 0.8, 1] }}
+              className="flex h-full items-center justify-center bg-black/40 px-6 text-center font-display text-3xl font-semibold italic text-white [text-shadow:0_2px_12px_rgb(0_0_0/0.8)] sm:text-5xl"
+            >
+              {prompt.text}
+            </motion.p>
+          )}
+        </div>
+
         <AnimatePresence>
           {isProcessing && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              // Gone at once, so it doesn't fade out behind the next prompt
+              exit={{ opacity: 0, transition: { duration: 0 } }}
               className="absolute inset-0 flex items-center justify-center bg-black/70 text-white"
             >
               <div className="text-center">
@@ -438,9 +493,11 @@ export function Camera({
         <Button
           onClick={handleManualCapture}
           disabled={!canUseShutter}
-          className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-white/90 text-foreground hover:bg-white"
+          aria-label="Shutter: take one photo now"
+          className={`absolute bottom-3 left-1/2 z-10 h-10 -translate-x-1/2 border border-white/60 bg-black/70 text-white hover:bg-black sm:bottom-4 ${studioButton}`}
         >
-          <CameraIcon className="h-6 w-6" />
+          <CameraIcon />
+          <span className="hidden sm:inline">Shutter</span>
         </Button>
       )}
     </div>
@@ -465,6 +522,8 @@ function getVideoFilterClass(filter: FilterType): string {
       return "blueprint"
     case "popart":
       return "popart"
+    case "crossprocess":
+      return "crossprocess"
     default:
       return ""
   }

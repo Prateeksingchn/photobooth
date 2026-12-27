@@ -4,30 +4,118 @@
 
 @layer base {
   :root {
-    /* Warm cream paper, near-black ink and a vivid red accent. The red (--primary) is
+    /* Off-white #fafafa, near-black #1a1a1a ink and a vivid red accent. The red (--primary) is
        for accents and selected states. Solid buttons are near-black. --primary and --ring
        are oklch channels, the rest are hsl. */
-    --background: 40 50% 96%;
-    --foreground: 20 14% 7%;
-    --card: 40 60% 98.5%;
-    --card-foreground: 20 14% 7%;
-    --popover: 40 60% 98.5%;
-    --popover-foreground: 20 14% 7%;
+    --background: 0 0% 98%;
+    --foreground: 0 0% 10.2%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 10.2%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 10.2%;
     --primary: 0.637 0.237 25.331;
     --primary-foreground: 40 60% 98.5%;
-    --secondary: 38 32% 90%;
-    --secondary-foreground: 20 14% 10%;
-    --muted: 38 32% 91.5%;
-    --muted-foreground: 28 8% 38%;
-    --accent: 38 32% 90%;
-    --accent-foreground: 20 14% 10%;
+    --secondary: 0 0% 92%;
+    --secondary-foreground: 0 0% 10.2%;
+    --muted: 0 0% 94%;
+    --muted-foreground: 0 0% 38%;
+    --accent: 0 0% 92%;
+    --accent-foreground: 0 0% 10.2%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 40 60% 98.5%;
-    --border: 36 22% 84%;
-    --input: 36 18% 78%;
+    --border: 0 0% 87%;
+    --input: 0 0% 80%;
     --ring: 0.637 0.237 25.331;
     --radius: 0.75rem;
   }
+
+  /* The studio is a darkroom: near-black, sharp corners, same red. Set on html, so the
+     header, toasts and menus around it go dark too, but only while it is on screen: from
+     the first shot until the film is developed. */
+  html:has(.studio) {
+    color-scheme: dark;
+    --background: 24 7% 8%;
+    --foreground: 40 20% 95%;
+    --card: 24 7% 10%;
+    --card-foreground: 40 20% 95%;
+    --popover: 24 7% 11%;
+    --popover-foreground: 40 20% 95%;
+    --secondary: 24 5% 18%;
+    --secondary-foreground: 40 20% 95%;
+    --muted: 24 5% 15%;
+    --muted-foreground: 35 7% 64%;
+    --accent: 24 5% 18%;
+    --accent-foreground: 40 20% 95%;
+    --border: 28 5% 22%;
+    --input: 28 5% 32%;
+    --radius: 0px;
+  }
+}
+
+/* Vignette behind the whole studio */
+.studio {
+  background: radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(0, 0, 0, 0.6) 110%);
+}
+
+/* The open curtains cover 4vw at each edge of the studio (see booth-transition.tsx), so
+   the header above it moves in to clear them. Phones have room already. */
+@media (min-width: 640px) {
+  html:has(.studio) .container {
+    padding-inline: max(2rem, calc(4vw + 1.5rem - max(0px, (100vw - 1400px) / 2)));
+  }
+}
+
+/* The booth changes step without changing page, so these steps drop the site footer from here */
+html:has(.studio, .format-page, .strip-page) .site-footer {
+  display: none;
+}
+
+/* The studio starts right under the header, so its vignette has no gap above it. It keeps
+   the same space as padding instead. */
+html:has(.studio) .site-header {
+  margin-bottom: 0;
+}
+
+/* On the strip page, the header is part of the page: it scrolls away and has no bar */
+html:has(.strip-page) .site-header {
+  position: static;
+  border-color: transparent;
+  background: none;
+  backdrop-filter: none;
+}
+
+/* Curtain fabric. The layers, from the top: a shadow falling from the rail and gathering
+   at the hem, then the pleats. Pleats are measured from the inner edge, with a crest close
+   to it, so a fold still shows in the sliver left when the curtain is open. */
+.curtain {
+  background-color: #050505;
+  background-image:
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.85),
+      rgba(0, 0, 0, 0.25) 22%,
+      rgba(255, 255, 255, 0.05) 50%,
+      rgba(0, 0, 0, 0.25) 78%,
+      rgba(0, 0, 0, 0.85)
+    ),
+    repeating-linear-gradient(
+      var(--pleat-direction),
+      #020202 -6%,
+      #0a0a0a -2%,
+      #1c1c1c 2%,
+      #0a0a0a 6%,
+      #020202 10%
+    );
+}
+
+.curtain-left {
+  --pleat-direction: to left;
+  box-shadow: inset -10px 0 14px -8px rgba(0, 0, 0, 0.9), 6px 0 24px rgba(0, 0, 0, 0.5);
+}
+
+.curtain-right {
+  --pleat-direction: to right;
+  box-shadow: inset 10px 0 14px -8px rgba(0, 0, 0, 0.9), -6px 0 24px rgba(0, 0, 0, 0.5);
 }
 
 @layer base {
@@ -78,6 +166,10 @@
   filter: saturate(200%) contrast(150%);
 }
 
+.crossprocess {
+  filter: sepia(35%) hue-rotate(10deg) saturate(150%) contrast(105%);
+}
+
 /* Filter previews */
 .filter-preview {
   background-image: url("/placeholder.svg");
@@ -118,6 +210,10 @@
 
 .filter-preview-popart {
   filter: saturate(200%) contrast(150%);
+}
+
+.filter-preview-crossprocess {
+  filter: sepia(35%) hue-rotate(10deg) saturate(150%) contrast(105%);
 }
 
 /* Sample artwork, printed as a moody black and white photo: the filter crushes the
@@ -224,6 +320,36 @@
 
 .developing {
   animation: developing 1.5s ease-out forwards;
+}
+
+/* The finished strip sliding out of the printer in one piece. The duration is set where it
+   is used, to match the printing sound. */
+@keyframes strip-print {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes strip-print-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.strip-print {
+  animation: strip-print 6s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip-print {
+    animation-name: strip-print-fade;
+  }
 }
 
 /* Responsive adjustments */

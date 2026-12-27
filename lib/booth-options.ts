@@ -1,9 +1,8 @@
 // What the pre-capture wizard offers.
 //
-// A strip is described by three independent choices:
+// A strip is described by two independent choices:
 //   format   -> how many shots are taken, and the size of the finished strip
 //   paper    -> the strip's background colour, and the ink that reads on it
-//   template -> how the photos are dressed (see lib/strip-renderer.ts)
 // Film stock is the filter baked into each shot as it is captured.
 
 export type FilterType =
@@ -16,6 +15,7 @@ export type FilterType =
   | "noir"
   | "blueprint"
   | "popart"
+  | "crossprocess"
 
 export type FormatId = "duo" | "trio" | "classic"
 export type PaperId = "white" | "black" | "ivory" | "blush"
@@ -49,34 +49,34 @@ export interface FilmStock {
   featured?: boolean
 }
 
-// Each exposure adds 1.5 inches of paper, so photos stay close to 4:3
+// Each exposure adds 2 inches of paper: a 5:6 photo and the gap under it (see strip-renderer.ts)
 export const FORMATS: StripFormat[] = [
   {
     id: "duo",
     name: "The Duo",
     description: "Short and sweet. One for you, one for them.",
     shots: 2,
-    dimensions: "2 × 3 in",
+    dimensions: "2 × 5 in",
     width: 1200,
-    height: 1800,
+    height: 3000,
   },
   {
     id: "trio",
     name: "The Trio",
     description: "A beginning, a middle and a silly face.",
     shots: 3,
-    dimensions: "2 × 4.5 in",
+    dimensions: "2 × 7 in",
     width: 1200,
-    height: 2700,
+    height: 4200,
   },
   {
     id: "classic",
     name: "The Classic",
     description: "Four frames, just like the booth at the arcade.",
     shots: 4,
-    dimensions: "2 × 6 in",
+    dimensions: "2 × 9 in",
     width: 1200,
-    height: 3600,
+    height: 5400,
   },
 ]
 
@@ -152,6 +152,13 @@ export const FILMS: FilmStock[] = [
     label: "Pop Art",
     iso: "ISO 3200",
     description: "Loud red, blue, green and yellow quarters.",
+  },
+  {
+    value: "crossprocess",
+    name: "Corner Lab",
+    label: "Cross Process",
+    iso: "ISO 320",
+    description: "Green and golden, from the wrong chemicals.",
   },
 ]
 
