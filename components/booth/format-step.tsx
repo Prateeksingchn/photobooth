@@ -51,9 +51,9 @@ export function FormatStep({
 
       <fieldset>
         <legend className="sr-only">Strip format</legend>
-        <div className="grid gap-3 md:grid-cols-3 md:gap-5">
+        <div className="grid gap-4 md:grid-cols-3 md:gap-6">
           {FORMATS.map((option) => (
-            <label key={option.id} className={`${optionClass} flex gap-5 p-4`}>
+            <label key={option.id} className={`${optionClass} flex gap-5 p-5 md:p-6`}>
               <input
                 type="radio"
                 name="format"
@@ -65,11 +65,11 @@ export function FormatStep({
               />
               <span className="flex w-14 shrink-0 items-center justify-center" aria-hidden="true">
                 <span
-                  className="flex w-12 flex-col gap-1 p-1.5 pt-3 shadow-md ring-1 ring-black/10 transition-colors"
+                  className="flex w-10 flex-col gap-0.5 p-1 pb-4 shadow-md ring-1 ring-black/10 transition-colors"
                   style={{ backgroundColor: paperColor }}
                 >
                   {Array.from({ length: option.shots }, (_, i) => (
-                    <MoodPhoto key={i} image={`strip-${i + 1}`} />
+                    <MoodPhoto key={i} image={`strip-${i + 1}`} className="aspect-[5/6]" />
                   ))}
                 </span>
               </span>
@@ -92,12 +92,12 @@ export function FormatStep({
         </div>
       </fieldset>
 
-      <fieldset className="mt-6">
+      <fieldset className="mt-12 md:mt-16">
         <legend className="font-display text-xl font-bold">Paper stock</legend>
-        <p className="text-sm text-muted-foreground">This becomes the background of your strip.</p>
-        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
+        <p className="mt-1 text-sm text-muted-foreground">This becomes the background of your strip.</p>
+        <div className="mt-6 grid grid-cols-2 gap-3 md:mt-8 md:grid-cols-4 md:gap-6">
           {PAPERS.map((option) => (
-            <label key={option.id} className={`${optionClass} flex items-center gap-3 p-3`}>
+            <label key={option.id} className={`${optionClass} flex items-center gap-3 p-3 md:p-4`}>
               <input
                 type="radio"
                 name="paper"

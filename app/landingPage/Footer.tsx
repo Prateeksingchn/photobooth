@@ -4,7 +4,7 @@ import { CONTACT_LINKS, SOCIAL_LINKS } from "@/lib/site"
 export const Footer = () => {
   return (
     <footer className="site-footer border-t bg-muted">
-      <div className="container py-12">
+      <div className="container py-16 md:py-20">
         <div className="flex flex-col justify-between gap-10 md:flex-row">
           <div>
             <p className="text-lg font-semibold">Filmbooth</p>

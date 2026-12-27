@@ -78,7 +78,7 @@ export function PageLoader() {
       role="status"
       data-testid="page-loader"
       data-showing={isShowing}
-      className={`page-loader fixed inset-0 z-[200] bg-[#f4f4f2] ${
+      className={`page-loader fixed inset-0 z-[200] bg-[#fafafa] ${
         isShowing ? "" : "pointer-events-none invisible opacity-0 [transition:opacity_400ms_ease-out,visibility_0s_400ms]"
       }`}
     >

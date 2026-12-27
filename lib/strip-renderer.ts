@@ -19,23 +19,25 @@ interface Rect {
   height: number
 }
 
-const STRIP_MARGIN = 100
-const STRIP_GAP = 60
-// Under the last photo: the note if there is one, the archive ID, then the name
-const FOOTER_HEIGHT = 340
+const STRIP_MARGIN = 120
+const STRIP_GAP = 48
+/** Width to height. Every photo is cropped to this, whatever shape the camera gives. */
+export const PHOTO_ASPECT = 5 / 6
 const CAPTION_FONT_PX = 52
 const ARCHIVE_FONT_PX = 28
 const BRAND_FONT_PX = 116
 const BRAND_FONT_STYLE = "italic 700"
+const MONO_FONT = "ui-monospace, Consolas, monospace"
+const STAMP = { text: "AUTHENTICATED", color: "#dc2626", width: 264, height: 62, fontPx: 26, tilt: -8 }
 
-/** Works out where each photo goes. They share the height, so nothing can run off the end. */
-function getPhotoCells({ shots, width, height }: StripFormat): Rect[] {
-  const available = height - STRIP_MARGIN - FOOTER_HEIGHT - STRIP_GAP * (shots - 1)
-  const cellHeight = available / shots
+/** Works out where each photo goes. The paper left under the last one is the footer. */
+function getPhotoCells({ shots, width }: StripFormat): Rect[] {
+  const cellWidth = width - STRIP_MARGIN * 2
+  const cellHeight = cellWidth / PHOTO_ASPECT
   return Array.from({ length: shots }, (_, i) => ({
     x: STRIP_MARGIN,
     y: STRIP_MARGIN + i * (cellHeight + STRIP_GAP),
-    width: width - STRIP_MARGIN * 2,
+    width: cellWidth,
     height: cellHeight,
   }))
 }
@@ -64,6 +66,20 @@ function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, cell: R
     cell.width,
     cell.height,
   )
+}
+
+/** The tilted red box over the end of the name */
+function drawStamp(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate((STAMP.tilt * Math.PI) / 180)
+  ctx.strokeStyle = STAMP.color
+  ctx.lineWidth = 4
+  ctx.strokeRect(-STAMP.width / 2, -STAMP.height / 2, STAMP.width, STAMP.height)
+  ctx.fillStyle = STAMP.color
+  ctx.font = `700 ${STAMP.fontPx}px ${MONO_FONT}`
+  ctx.fillText(STAMP.text, 0, 0)
+  ctx.restore()
 }
 
 /** next/font generates the family name, so read it from the variable set in the layout */
@@ -117,19 +133,22 @@ export async function renderStrip({ photos, format, paper, caption, ink, date }:
   const cells = getPhotoCells(format)
   images.forEach((img, i) => drawCover(ctx, img, cells[i]))
 
-  const footerTop = height - FOOTER_HEIGHT
+  // Under the last photo: the note if there is one, the archive ID, then the stamped name
+  const lastCell = cells[cells.length - 1]
+  const footerTop = lastCell.y + lastCell.height
   // Without a note, the archive ID and name move up to stay centered in the footer
-  const brandTop = footerTop + (note ? 118 : 80)
+  const brandTop = footerTop + (note ? 230 : 180)
   ctx.textAlign = "center"
   ctx.textBaseline = "middle"
 
   ctx.fillStyle = paper.mutedInk
-  ctx.font = `400 ${ARCHIVE_FONT_PX}px ui-monospace, Consolas, monospace`
+  ctx.font = `400 ${ARCHIVE_FONT_PX}px ${MONO_FONT}`
   ctx.fillText(getArchiveId(date).toUpperCase(), width / 2, brandTop + ARCHIVE_FONT_PX / 2)
 
   ctx.fillStyle = paper.ink
   ctx.font = `${BRAND_FONT_STYLE} ${BRAND_FONT_PX}px ${brandFont}`
   ctx.fillText(BRAND_NAME, width / 2, brandTop + 112)
+  drawStamp(ctx, width - 238, brandTop + 108)
 
   if (note) {
     const maxWidth = width - STRIP_MARGIN * 2
@@ -138,7 +157,7 @@ export async function renderStrip({ photos, format, paper, caption, ink, date }:
     // A long note is written smaller, so it stays as wide as the photos
     const fit = Math.min(1, maxWidth / ctx.measureText(note).width)
     ctx.font = `400 ${CAPTION_FONT_PX * fit}px ${markerFont}`
-    ctx.fillText(note, width / 2, footerTop + 60)
+    ctx.fillText(note, width / 2, footerTop + 155)
   }
 
   return new Promise((resolve, reject) => {

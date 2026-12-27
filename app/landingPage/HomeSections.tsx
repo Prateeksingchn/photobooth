@@ -29,7 +29,7 @@ export const HomeSteps = () => (
     <h2 className="text-center text-3xl font-bold tracking-tight md:text-5xl">
       From pose to <em className="font-display text-primary">print</em>
     </h2>
-    <ol className="mt-12 grid gap-4 md:grid-cols-3 md:gap-6">
+    <ol className="mt-12 grid gap-4 md:mt-16 md:grid-cols-3 md:gap-6">
       {STEPS.map(({ icon: Icon, title, description }) => (
         <li key={title} className="rounded-lg border bg-card p-8 text-center">
           <Icon className="mx-auto h-9 w-9 text-foreground/70" strokeWidth={1.5} aria-hidden="true" />

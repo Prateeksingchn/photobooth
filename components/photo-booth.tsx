@@ -247,7 +247,7 @@ function BoothVisit({ onStartOver }: { onStartOver: () => void }) {
     return (
       <div className={`container ${step === "format" ? "format-page" : ""}`}>
         {curtain}
-        <div className="mx-auto max-w-6xl pb-4 pt-5">
+        <div className="mx-auto max-w-6xl pb-4 pt-6 md:pt-10">
           {step === "format" ? (
             <FormatStep
               format={setup.format}
@@ -273,7 +273,7 @@ function BoothVisit({ onStartOver }: { onStartOver: () => void }) {
 
   if (step === "print") {
     return (
-      <div className="min-h-[80vh] px-4 pb-16 pt-10 sm:px-[calc(4vw+1.5rem)]">
+      <div className="min-h-[80vh] px-4 pb-16 pt-10 md:pt-16 sm:px-[calc(4vw+1.5rem)]">
         {curtain}
         <PrintView
           photos={photos}
@@ -294,10 +294,10 @@ function BoothVisit({ onStartOver }: { onStartOver: () => void }) {
   const frameTotal = twoDigits(shotCount)
 
   // Never wider than 40rem, and narrower on short screens to keep the shutter in view
-  const stageWidth = { "--stage-width": "clamp(30rem, calc((100svh - 22rem) * 16 / 9), 40rem)" } as CSSProperties
+  const stageWidth = { "--stage-width": "clamp(30rem, calc((100svh - 24.75rem) * 16 / 9), 40rem)" } as CSSProperties
 
   return (
-    <div className="studio min-h-[calc(100svh-4rem-1px)] px-4 pb-12 pt-5 sm:px-[calc(4vw+1.5rem)]" style={stageWidth}>
+    <div className="studio min-h-[calc(100svh-4rem-1px)] px-4 pb-12 pt-10 md:pt-16 sm:px-[calc(4vw+1.5rem)]" style={stageWidth}>
       {curtain}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="mx-auto w-full max-w-[110rem]">
         <div className="mb-4 grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-4 lg:grid-cols-[1fr_auto_1fr]">

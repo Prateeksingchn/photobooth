@@ -27,7 +27,7 @@ export default function OurStoryPage() {
   return (
     <>
       <Header />
-      <main className="container py-16 md:py-24">
+      <main className="container pb-16 pt-10 md:pb-24 md:pt-12">
         <div className="mx-auto max-w-3xl">
           <h1 className="text-5xl font-bold tracking-tight md:text-7xl">
             A small booth with <em className="font-display text-primary">a soft spot for strips</em>

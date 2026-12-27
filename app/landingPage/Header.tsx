@@ -25,9 +25,9 @@ export const Header = () => {
         href={href}
         aria-current={isCurrent ? "page" : undefined}
         onClick={() => setIsOpen(false)}
-        className={`py-1 text-sm transition-colors hover:text-foreground ${
+        className={`py-1 text-xs font-bold uppercase tracking-widest transition-colors hover:text-primary md:text-[10px] ${
           isCurrent
-            ? "font-medium text-foreground underline decoration-primary decoration-2 underline-offset-8"
+            ? "text-foreground underline decoration-2 underline-offset-8"
             : "text-muted-foreground"
         }`}
       >
@@ -37,23 +37,19 @@ export const Header = () => {
   });
 
   return (
-    <header className="site-header sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-md">
+    <header className="site-header mb-10 sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-md md:mb-16">
       <div className="container flex h-16 items-center justify-between">
-        <Link href="/" className="flex items-center gap-2">
-          <div className="relative h-8 w-8 rounded-lg bg-muted flex items-center justify-center">
-            <span className="text-xl font-bold text-primary">
-              F
-            </span>
-          </div>
-          <span className="text-lg font-semibold text-foreground">
-            Filmbooth
-          </span>
+        <Link
+          href="/"
+          className="text-lg font-bold uppercase tracking-[0.2em] text-foreground transition-colors hover:text-primary"
+        >
+          Filmbooth
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-7 md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-10 md:flex">
           {links}
           {pathname !== "/photobooth" && (
-            <Button asChild variant="secondary">
+            <Button asChild variant="secondary" className="text-[10px] font-bold uppercase tracking-widest">
               <Link href="/photobooth">Open Studio</Link>
             </Button>
           )}
@@ -76,7 +72,7 @@ export const Header = () => {
         <nav id="mobile-nav" aria-label="Main" className="container flex flex-col items-start gap-4 border-t py-5 md:hidden">
           {links}
           {pathname !== "/photobooth" && (
-            <Button asChild variant="secondary" className="w-full">
+            <Button asChild variant="secondary" className="w-full text-xs font-bold uppercase tracking-widest">
               <Link href="/photobooth">Open Studio</Link>
             </Button>
           )}

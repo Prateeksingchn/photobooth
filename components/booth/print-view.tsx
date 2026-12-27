@@ -36,6 +36,7 @@ const localDateParts = (date: Date) =>
 export function PrintView({ photos, format, paper, onDeveloped, onStartOver }: PrintViewProps) {
   const [phase, setPhase] = useState<PrintPhase>("developing")
   const [strip, setStrip] = useState<FinishedStrip | null>(null)
+  const [openedAt] = useState(() => new Date())
   const headingRef = useRef<HTMLHeadingElement>(null)
   const isMounted = useRef(false)
   const stopPrintingSound = useRef<() => void>(undefined)
@@ -109,60 +110,64 @@ export function PrintView({ photos, format, paper, onDeveloped, onStartOver }: P
   return (
     // The dark studio theme ends with the loader, which fades out over the light page
     <div
-      className={`mx-auto ${phase === "developing" ? "studio" : ""} ${phase === "print" ? "strip-page max-w-[57.5rem] py-8 md:py-14" : "max-w-5xl"}`}
+      className={`mx-auto max-w-[61.5rem] ${phase === "developing" ? "studio" : "strip-page"}`}
       data-testid="print-view"
       data-phase={phase}
     >
       <FilmLoader isShowing={phase === "developing"} text="Developing Film..." />
 
       <h1 ref={headingRef} tabIndex={-1} className="font-display text-5xl font-bold outline-none md:text-6xl">
-        {phase === "print" ? "Your strip" : "Sign your strip"}
+        Your strip
       </h1>
 
-      <div
-        className={`flex flex-col items-center md:flex-row md:items-start md:justify-center md:gap-16 ${strip ? "mt-10 gap-10 md:mt-14" : "mt-8 gap-8"}`}
-      >
-        {strip && (
-          // On phones the wrapper dissolves, so the strip can sit between the buttons and the note.
-          // On wider screens it follows the long strip down the page.
-          <div className="contents md:sticky md:top-10 md:block md:w-64 md:shrink-0 md:space-y-10">
-            <div className="order-1 flex w-full max-w-sm flex-col gap-3">
+      <div className="mt-10 flex flex-col items-center gap-10 md:mt-14 md:flex-row md:items-start md:justify-center md:gap-20 lg:gap-32">
+        {/* On phones the wrapper dissolves, so the strip can sit between the buttons and the note.
+            On wider screens it follows the long strip down the page. */}
+        <div className="contents md:sticky md:top-10 md:block md:w-64 md:shrink-0 md:space-y-10">
+          <div className="order-1 flex w-full max-w-sm flex-col gap-3">
+            {strip ? (
               <Button asChild className={`h-12 justify-between px-4 ${studioButton}`}>
                 <a href={strip.url} download={strip.fileName}>
                   Download
                   <Download />
                 </a>
               </Button>
-              <Button variant="outline" onClick={share} className={`h-12 justify-between px-4 ${studioButton}`}>
-                Share
-                <Share2 />
+            ) : (
+              <Button disabled className={`h-12 justify-between px-4 ${studioButton}`}>
+                Download
+                <Download />
               </Button>
-              <Button variant="ghost" onClick={onStartOver} className={`h-12 justify-between px-4 ${studioButton}`}>
-                Start Over
-                <RotateCcw />
-              </Button>
-            </div>
+            )}
+            <Button variant="outline" onClick={share} disabled={!strip} className={`h-12 justify-between px-4 ${studioButton}`}>
+              Share
+              <Share2 />
+            </Button>
+            <Button variant="ghost" onClick={onStartOver} className={`h-12 justify-between px-4 ${studioButton}`}>
+              Start Over
+              <RotateCcw />
+            </Button>
+          </div>
 
-            <div className="order-3 w-full max-w-sm">
-              <figure className="border bg-card p-5" data-testid="editors-note">
-                <h2 className={`text-muted-foreground ${readout}`}>Editor&apos;s Note</h2>
-                <blockquote className="mt-4 border-l-2 border-primary pl-4 font-display text-lg italic leading-relaxed">
-                  &ldquo;The grain is not an imperfection; it is the physical architecture of the memory. This strip
-                  captures the stillness of the process.&rdquo;
-                </blockquote>
-                <figcaption className={`mt-4 pl-[18px] ${readout}`}>— ARCHIVIST 01</figcaption>
-              </figure>
-              <div className={`mt-4 space-y-1 text-muted-foreground ${readout}`} data-testid="strip-metadata">
-                <p>CAPTURED: {localDateParts(strip.date).join(".")}</p>
-                <p>FORMAT: DIGITAL</p>
-              </div>
+          <div className="order-3 w-full max-w-sm">
+            <figure className="border bg-card p-5" data-testid="editors-note">
+              <h2 className={`text-muted-foreground ${readout}`}>Editor&apos;s Note</h2>
+              <blockquote className="mt-4 border-l-2 border-primary pl-4 font-display text-lg italic leading-relaxed">
+                &ldquo;The grain is not an imperfection; it is the physical architecture of the memory. This strip
+                captures the stillness of the process.&rdquo;
+              </blockquote>
+              <figcaption className={`mt-4 pl-[18px] ${readout}`}>— ARCHIVIST 01</figcaption>
+            </figure>
+            <div className={`mt-4 space-y-1 text-muted-foreground ${readout}`} data-testid="strip-metadata">
+              <p>CAPTURED: {localDateParts(strip?.date ?? openedAt).join(".")}</p>
+              <p>FORMAT: DIGITAL</p>
             </div>
           </div>
-        )}
+        </div>
 
-        {/* The slot. It hides whatever part of the strip hasn't come out yet. */}
+        {/* The slot. The note is written here, then the strip comes out of it. It hides whatever
+            part of the strip hasn't come out yet. */}
         <div
-          className={`overflow-hidden border-t-4 border-foreground ${strip ? "order-2 w-full max-w-[37.5rem]" : "w-full max-w-md pt-10"}`}
+          className="order-2 w-full max-w-[37.5rem] overflow-hidden border-t-4 border-foreground"
           data-testid="print-slot"
         >
           {strip ? (

@@ -9,6 +9,7 @@ import { CameraIcon, Loader2 } from "lucide-react"
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion"
 import { Button } from "@/components/ui/button"
 import { studioButton } from "@/components/booth/studio-styles"
+import { CropGuide } from "@/components/booth/crop-guide"
 import { POST_SHOT_MS, PRE_SHOT_MS, getPostShotPrompt, getPreShotPrompt } from "@/components/booth/shot-prompts"
 import { playCountdownBeep, prepareSound } from "@/lib/sound"
 
@@ -414,6 +415,8 @@ export function Camera({
           muted
           className={`w-full h-full object-cover ${getVideoFilterClass(filter)}`}
         />
+
+        {stream && <CropGuide videoRef={videoRef} />}
 
         <AnimatePresence>
           {countdown !== null && (

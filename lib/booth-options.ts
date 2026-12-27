@@ -49,34 +49,34 @@ export interface FilmStock {
   featured?: boolean
 }
 
-// Each exposure adds 1.5 inches of paper, so photos stay close to 4:3
+// Each exposure adds 2 inches of paper: a 5:6 photo and the gap under it (see strip-renderer.ts)
 export const FORMATS: StripFormat[] = [
   {
     id: "duo",
     name: "The Duo",
     description: "Short and sweet. One for you, one for them.",
     shots: 2,
-    dimensions: "2 × 3 in",
+    dimensions: "2 × 5 in",
     width: 1200,
-    height: 1800,
+    height: 3000,
   },
   {
     id: "trio",
     name: "The Trio",
     description: "A beginning, a middle and a silly face.",
     shots: 3,
-    dimensions: "2 × 4.5 in",
+    dimensions: "2 × 7 in",
     width: 1200,
-    height: 2700,
+    height: 4200,
   },
   {
     id: "classic",
     name: "The Classic",
     description: "Four frames, just like the booth at the arcade.",
     shots: 4,
-    dimensions: "2 × 6 in",
+    dimensions: "2 × 9 in",
     width: 1200,
-    height: 3600,
+    height: 5400,
   },
 ]
 

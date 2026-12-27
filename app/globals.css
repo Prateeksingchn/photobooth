@@ -4,27 +4,27 @@
 
 @layer base {
   :root {
-    /* Warm cream paper, near-black ink and a vivid red accent. The red (--primary) is
+    /* Off-white #fafafa, near-black #1a1a1a ink and a vivid red accent. The red (--primary) is
        for accents and selected states. Solid buttons are near-black. --primary and --ring
        are oklch channels, the rest are hsl. */
-    --background: 40 50% 96%;
-    --foreground: 20 14% 7%;
-    --card: 40 60% 98.5%;
-    --card-foreground: 20 14% 7%;
-    --popover: 40 60% 98.5%;
-    --popover-foreground: 20 14% 7%;
+    --background: 0 0% 98%;
+    --foreground: 0 0% 10.2%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 10.2%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 10.2%;
     --primary: 0.637 0.237 25.331;
     --primary-foreground: 40 60% 98.5%;
-    --secondary: 38 32% 90%;
-    --secondary-foreground: 20 14% 10%;
-    --muted: 38 32% 91.5%;
-    --muted-foreground: 28 8% 38%;
-    --accent: 38 32% 90%;
-    --accent-foreground: 20 14% 10%;
+    --secondary: 0 0% 92%;
+    --secondary-foreground: 0 0% 10.2%;
+    --muted: 0 0% 94%;
+    --muted-foreground: 0 0% 38%;
+    --accent: 0 0% 92%;
+    --accent-foreground: 0 0% 10.2%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 40 60% 98.5%;
-    --border: 36 22% 84%;
-    --input: 36 18% 78%;
+    --border: 0 0% 87%;
+    --input: 0 0% 80%;
     --ring: 0.637 0.237 25.331;
     --radius: 0.75rem;
   }
@@ -70,7 +70,13 @@ html:has(.studio, .format-page, .strip-page) .site-footer {
   display: none;
 }
 
-/* With the finished strip, the header is part of the page: it scrolls away and has no bar */
+/* The studio starts right under the header, so its vignette has no gap above it. It keeps
+   the same space as padding instead. */
+html:has(.studio) .site-header {
+  margin-bottom: 0;
+}
+
+/* On the strip page, the header is part of the page: it scrolls away and has no bar */
 html:has(.strip-page) .site-header {
   position: static;
   border-color: transparent;

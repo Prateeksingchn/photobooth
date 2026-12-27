@@ -51,7 +51,7 @@ export default function HowItWorksPage() {
     <>
       <Header />
       <main className="overflow-hidden">
-        <section className="container py-16 text-center md:py-24">
+        <section className="container pb-16 pt-10 text-center md:pb-24 md:pt-12">
           <h1 className="text-5xl font-bold tracking-tight md:text-7xl">
             How the booth <em className="font-display text-primary">works</em>
           </h1>
