@@ -1,6 +1,6 @@
-# SnapBooth
+# Filmbooth
 
-SnapBooth is a modern photobooth application designed to capture, share, and store your most memorable moments. Built with love and the latest web technologies, SnapBooth offers an intuitive interface and a fun experience for all users.
+Filmbooth is a modern photobooth application designed to capture, share, and store your most memorable moments. Built with love and the latest web technologies, Filmbooth offers an intuitive interface and a fun experience for all users.
 
 ## Features
 
@@ -16,21 +16,21 @@ SnapBooth is a modern photobooth application designed to capture, share, and sto
 
 ## Screenshot
 
-Here’s a preview of SnapBooth in action:
+Here’s a preview of Filmbooth in action:
 
-![SnapBooth Screenshot](https://via.placeholder.com/800x400?text=SnapBooth+Screenshot)
+![Filmbooth Screenshot](https://via.placeholder.com/800x400?text=Filmbooth+Screenshot)
 
 *Replace the above URL with the link to your actual screenshot.*
 
 ## Installation
 
-To run SnapBooth locally, follow these steps:
+To run Filmbooth locally, follow these steps:
 
 1. **Clone the Repository:**
 
    ```bash
-   git clone https://github.com/yourusername/snapbooth.git
-   cd snapbooth
+   git clone https://github.com/yourusername/filmbooth.git
+   cd filmbooth
    ```
 
 2. **Install Dependencies:**
@@ -61,7 +61,7 @@ We welcome contributions! Please see our [CONTRIBUTING.md](CONTRIBUTING.md) file
 
 ## License
 
-SnapBooth is released under the [MIT License](LICENSE).
+Filmbooth is released under the [MIT License](LICENSE).
 
 ---
 

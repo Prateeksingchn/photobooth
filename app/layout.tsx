@@ -19,8 +19,8 @@ const marker = Permanent_Marker({
 
 export const metadata: Metadata = {
   title: {
-    default: 'SnapBooth: a photo booth in your browser',
-    template: '%s | SnapBooth',
+    default: 'Filmbooth: a photo booth in your browser',
+    template: '%s | Filmbooth',
   },
   description: 'Take a photo strip with your webcam, pick a film look and save it. No sign-up, and your photos stay on your device.',
 }

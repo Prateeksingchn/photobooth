@@ -8,7 +8,7 @@ import { Footer } from "../landingPage/Footer"
 
 export const metadata: Metadata = {
   title: "How it works",
-  description: "How SnapBooth turns your webcam into a photo booth, in three steps.",
+  description: "How Filmbooth turns your webcam into a photo booth, in three steps.",
 }
 
 const TERMS = ["Loaded by hand", "Lit by your lamp", "Developed in seconds", "Cut to size"]
@@ -23,7 +23,7 @@ const polaroid = (image: string, caption: string, rotation: string) => (
 const STEPS = [
   {
     title: "Set up your strip",
-    body: "Choose two, three or four shots and the paper they print on. Then load one of nine film stocks, from true colour to moody black and white.",
+    body: "Choose two, three or four shots and the paper they print on. Then load one of ten film stocks, from true colour to moody black and white.",
     visual: polaroid("scrap-4", "ready when you are", "-rotate-3"),
   },
   {

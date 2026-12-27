@@ -5,7 +5,7 @@ import { Download, RotateCcw, Share2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { CaptionForm } from "@/components/booth/caption-form"
 import { FilmLoader } from "@/components/booth/film-loader"
-import { studioButton } from "@/components/booth/studio-styles"
+import { readout, studioButton } from "@/components/booth/studio-styles"
 import { useToast } from "@/hooks/use-toast"
 import type { PaperStock, StripFormat } from "@/lib/booth-options"
 import { PRINT_SECONDS, SWISH_SECONDS, playChemicalSwish, playPrintingSound } from "@/lib/sound"
@@ -25,7 +25,12 @@ type PrintPhase = "developing" | "caption" | "rendering" | "print"
 interface FinishedStrip {
   url: string
   fileName: string
+  date: Date
 }
+
+/** Day, month and year where the visitor is. toISOString would give the UTC day. */
+const localDateParts = (date: Date) =>
+  [date.getDate(), date.getMonth() + 1, date.getFullYear()].map((n) => String(n).padStart(2, "0"))
 
 /** Everything after the last photo: develop the film, write a note, then print the strip */
 export function PrintView({ photos, format, paper, onDeveloped, onStartOver }: PrintViewProps) {
@@ -81,7 +86,8 @@ export function PrintView({ photos, format, paper, onDeveloped, onStartOver }: P
       if (!isMounted.current) return
       setStrip({
         url: URL.createObjectURL(blob),
-        fileName: `snapbooth-${date.toISOString().split("T")[0]}.jpg`,
+        fileName: `filmbooth-${localDateParts(date).reverse().join("-")}.jpg`,
+        date,
       })
       setPhase("print")
     } catch (error) {
@@ -102,36 +108,61 @@ export function PrintView({ photos, format, paper, onDeveloped, onStartOver }: P
 
   return (
     // The dark studio theme ends with the loader, which fades out over the light page
-    <div className={`mx-auto max-w-5xl ${phase === "developing" ? "studio" : ""}`} data-testid="print-view" data-phase={phase}>
+    <div
+      className={`mx-auto ${phase === "developing" ? "studio" : ""} ${phase === "print" ? "strip-page max-w-[57.5rem] py-8 md:py-14" : "max-w-5xl"}`}
+      data-testid="print-view"
+      data-phase={phase}
+    >
       <FilmLoader isShowing={phase === "developing"} text="Developing Film..." />
 
       <h1 ref={headingRef} tabIndex={-1} className="font-display text-5xl font-bold outline-none md:text-6xl">
         {phase === "print" ? "Your strip" : "Sign your strip"}
       </h1>
 
-      <div className="mt-8 flex flex-col items-center gap-8 md:flex-row md:items-start md:justify-center md:gap-16">
+      <div
+        className={`flex flex-col items-center md:flex-row md:items-start md:justify-center md:gap-16 ${strip ? "mt-10 gap-10 md:mt-14" : "mt-8 gap-8"}`}
+      >
         {strip && (
-          <div className="flex w-full max-w-sm flex-col gap-3 md:w-64">
-            <Button asChild className={`h-12 justify-between px-4 ${studioButton}`}>
-              <a href={strip.url} download={strip.fileName}>
-                Download
-                <Download />
-              </a>
-            </Button>
-            <Button variant="outline" onClick={share} className={`h-12 justify-between px-4 ${studioButton}`}>
-              Share
-              <Share2 />
-            </Button>
-            <Button variant="ghost" onClick={onStartOver} className={`h-12 justify-between px-4 ${studioButton}`}>
-              Start Over
-              <RotateCcw />
-            </Button>
+          // On phones the wrapper dissolves, so the strip can sit between the buttons and the note.
+          // On wider screens it follows the long strip down the page.
+          <div className="contents md:sticky md:top-10 md:block md:w-64 md:shrink-0 md:space-y-10">
+            <div className="order-1 flex w-full max-w-sm flex-col gap-3">
+              <Button asChild className={`h-12 justify-between px-4 ${studioButton}`}>
+                <a href={strip.url} download={strip.fileName}>
+                  Download
+                  <Download />
+                </a>
+              </Button>
+              <Button variant="outline" onClick={share} className={`h-12 justify-between px-4 ${studioButton}`}>
+                Share
+                <Share2 />
+              </Button>
+              <Button variant="ghost" onClick={onStartOver} className={`h-12 justify-between px-4 ${studioButton}`}>
+                Start Over
+                <RotateCcw />
+              </Button>
+            </div>
+
+            <div className="order-3 w-full max-w-sm">
+              <figure className="border bg-card p-5" data-testid="editors-note">
+                <h2 className={`text-muted-foreground ${readout}`}>Editor&apos;s Note</h2>
+                <blockquote className="mt-4 border-l-2 border-primary pl-4 font-display text-lg italic leading-relaxed">
+                  &ldquo;The grain is not an imperfection; it is the physical architecture of the memory. This strip
+                  captures the stillness of the process.&rdquo;
+                </blockquote>
+                <figcaption className={`mt-4 pl-[18px] ${readout}`}>— ARCHIVIST 01</figcaption>
+              </figure>
+              <div className={`mt-4 space-y-1 text-muted-foreground ${readout}`} data-testid="strip-metadata">
+                <p>CAPTURED: {localDateParts(strip.date).join(".")}</p>
+                <p>FORMAT: DIGITAL</p>
+              </div>
+            </div>
           </div>
         )}
 
         {/* The slot. It hides whatever part of the strip hasn't come out yet. */}
         <div
-          className={`overflow-hidden border-t-4 border-foreground ${strip ? "" : "w-full max-w-md pt-10"}`}
+          className={`overflow-hidden border-t-4 border-foreground ${strip ? "order-2 w-full max-w-[37.5rem]" : "w-full max-w-md pt-10"}`}
           data-testid="print-slot"
         >
           {strip ? (
@@ -140,12 +171,13 @@ export function PrintView({ photos, format, paper, onDeveloped, onStartOver }: P
               width={format.width}
               height={format.height}
               alt={`Your ${format.shots}-photo strip on ${paper.name} paper`}
+              // Shown at up to half its native width.
               // The outline keeps pale paper visible on the pale page.
               // Starting the sound from the slide itself keeps the two together
               onAnimationStart={() => {
                 stopPrintingSound.current = playPrintingSound()
               }}
-              className="strip-print block outline outline-1 -outline-offset-1 outline-black/10 h-auto max-h-[80vh] w-auto max-w-full"
+              className="strip-print block outline outline-1 -outline-offset-1 outline-black/10 h-auto w-full"
               style={{ animationDuration: `${PRINT_SECONDS}s` }}
             />
           ) : (

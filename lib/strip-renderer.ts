@@ -1,6 +1,6 @@
 import type { PaperStock, StripFormat } from "@/lib/booth-options"
 
-const BRAND_NAME = "SnapBooth"
+const BRAND_NAME = "Filmbooth"
 
 export const CAPTION_MAX_LENGTH = 45
 

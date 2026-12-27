@@ -13,6 +13,10 @@ interface CaptionFormProps {
   onConfirm: (caption: string, ink: CaptionInk) => void
 }
 
+/** Capital letters and spaces, no longer than the strip allows. Accented capitals count as letters. */
+const toNote = (text: string) =>
+  text.normalize("NFC").toUpperCase().replace(/[^\p{Lu} ]/gu, "").slice(0, CAPTION_MAX_LENGTH)
+
 /** The note written under the last photo. Leaving it empty prints the strip without one. */
 export function CaptionForm({ paper, isPrinting, onConfirm }: CaptionFormProps) {
   const [blackInk, whiteInk] = CAPTION_INKS
@@ -20,11 +24,22 @@ export function CaptionForm({ paper, isPrinting, onConfirm }: CaptionFormProps) 
   const [caption, setCaption] = useState("")
   const [ink, setInk] = useState<CaptionInk>(readableInk)
 
+  // Corrects the field directly and puts the cursor back. Left to React, it would jump to the end.
+  const cleanUp = (input: HTMLInputElement) => {
+    const note = toNote(input.value)
+    if (note !== input.value) {
+      const cursor = toNote(input.value.slice(0, input.selectionStart ?? input.value.length)).length
+      input.value = note
+      input.setSelectionRange(cursor, cursor)
+    }
+    setCaption(note)
+  }
+
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault()
-        onConfirm(caption, ink)
+        onConfirm(toNote(caption), ink)
       }}
       className="w-full border bg-card p-5"
       data-testid="caption-form"
@@ -59,15 +74,23 @@ export function CaptionForm({ paper, isPrinting, onConfirm }: CaptionFormProps) 
         id="caption"
         type="text"
         value={caption}
-        onChange={(e) => setCaption(e.target.value)}
+        onChange={(e) => {
+          // An accent or a phone keyboard's word is still being composed. It is cleaned up when it ends.
+          if ((e.nativeEvent as InputEvent).isComposing) setCaption(e.target.value)
+          else cleanUp(e.currentTarget)
+        }}
+        onCompositionEnd={(e) => cleanUp(e.currentTarget)}
         maxLength={CAPTION_MAX_LENGTH}
-        placeholder="e.g. Paris 2026..."
+        placeholder="e.g. Paris with you"
+        aria-describedby="caption-hint"
+        autoCapitalize="characters"
         autoComplete="off"
         autoFocus
-        className="w-full bg-[#8c8882] px-3 py-3 font-marker text-xl outline-none placeholder:text-current placeholder:opacity-50 focus:ring-2 focus:ring-primary"
+        className="w-full bg-[#8c8882] px-3 py-3 font-marker text-xl uppercase outline-none placeholder:text-current placeholder:opacity-50 focus:ring-2 focus:ring-primary"
         style={{ color: ink.color }}
       />
-      <p role="status" className="mb-4 mt-2 min-h-5 text-sm text-muted-foreground">
+      <p id="caption-hint" className="mt-2 text-sm text-muted-foreground">Capital letters and spaces only.</p>
+      <p role="status" className="mb-4 mt-1 min-h-5 text-sm text-muted-foreground">
         {ink.id !== readableInk.id && `${ink.name} is hard to see on ${paper.name} paper.`}
       </p>
 

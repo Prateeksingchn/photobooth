@@ -15,6 +15,7 @@ export type FilterType =
   | "noir"
   | "blueprint"
   | "popart"
+  | "crossprocess"
 
 export type FormatId = "duo" | "trio" | "classic"
 export type PaperId = "white" | "black" | "ivory" | "blush"
@@ -151,6 +152,13 @@ export const FILMS: FilmStock[] = [
     label: "Pop Art",
     iso: "ISO 3200",
     description: "Loud red, blue, green and yellow quarters.",
+  },
+  {
+    value: "crossprocess",
+    name: "Corner Lab",
+    label: "Cross Process",
+    iso: "ISO 320",
+    description: "Green and golden, from the wrong chemicals.",
   },
 ]
 

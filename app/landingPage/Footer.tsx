@@ -3,11 +3,11 @@ import { CONTACT_LINKS, SOCIAL_LINKS } from "@/lib/site"
 
 export const Footer = () => {
   return (
-    <footer className="border-t bg-muted">
+    <footer className="site-footer border-t bg-muted">
       <div className="container py-12">
         <div className="flex flex-col justify-between gap-10 md:flex-row">
           <div>
-            <p className="text-lg font-semibold">SnapBooth</p>
+            <p className="text-lg font-semibold">Filmbooth</p>
             <p className="mt-1 text-sm text-muted-foreground">Small strips for big moments.</p>
           </div>
           <div className="flex gap-16 md:gap-24">
@@ -21,7 +21,7 @@ export const Footer = () => {
             </div>
           </div>
         </div>
-        <p className="mt-12 text-xs text-muted-foreground">© {new Date().getFullYear()} SnapBooth. All rights reserved.</p>
+        <p className="mt-12 text-xs text-muted-foreground">© {new Date().getFullYear()} Filmbooth. All rights reserved.</p>
       </div>
     </footer>
   );

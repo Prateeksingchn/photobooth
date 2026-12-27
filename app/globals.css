@@ -58,11 +58,24 @@
 }
 
 /* The open curtains cover 4vw at each edge of the studio (see booth-transition.tsx), so
-   the header and footer around it move in to clear them. Phones have room already. */
+   the header above it moves in to clear them. Phones have room already. */
 @media (min-width: 640px) {
   html:has(.studio) .container {
     padding-inline: max(2rem, calc(4vw + 1.5rem - max(0px, (100vw - 1400px) / 2)));
   }
+}
+
+/* The booth changes step without changing page, so these steps drop the site footer from here */
+html:has(.studio, .format-page, .strip-page) .site-footer {
+  display: none;
+}
+
+/* With the finished strip, the header is part of the page: it scrolls away and has no bar */
+html:has(.strip-page) .site-header {
+  position: static;
+  border-color: transparent;
+  background: none;
+  backdrop-filter: none;
 }
 
 /* Curtain fabric. The layers, from the top: a shadow falling from the rail and gathering
@@ -147,6 +160,10 @@
   filter: saturate(200%) contrast(150%);
 }
 
+.crossprocess {
+  filter: sepia(35%) hue-rotate(10deg) saturate(150%) contrast(105%);
+}
+
 /* Filter previews */
 .filter-preview {
   background-image: url("/placeholder.svg");
@@ -187,6 +204,10 @@
 
 .filter-preview-popart {
   filter: saturate(200%) contrast(150%);
+}
+
+.filter-preview-crossprocess {
+  filter: sepia(35%) hue-rotate(10deg) saturate(150%) contrast(105%);
 }
 
 /* Sample artwork, printed as a moody black and white photo: the filter crushes the

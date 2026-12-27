@@ -357,6 +357,14 @@ export function Camera({
           }
         }
         break
+      case "crossprocess":
+        // Green shadows, harder reds and yellow highlights
+        for (let i = 0; i < data.length; i += 4) {
+          data[i] = (data[i] - 128) * 1.2 + 126
+          data[i + 1] = data[i + 1] * 0.95 + 18
+          data[i + 2] = data[i + 2] * 0.75 + 12
+        }
+        break
       case "normal":
       default:
         return
@@ -511,6 +519,8 @@ function getVideoFilterClass(filter: FilterType): string {
       return "blueprint"
     case "popart":
       return "popart"
+    case "crossprocess":
+      return "crossprocess"
     default:
       return ""
   }

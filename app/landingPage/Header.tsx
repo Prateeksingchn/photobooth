@@ -37,16 +37,16 @@ export const Header = () => {
   });
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-md">
+    <header className="site-header sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-md">
       <div className="container flex h-16 items-center justify-between">
         <Link href="/" className="flex items-center gap-2">
           <div className="relative h-8 w-8 rounded-lg bg-muted flex items-center justify-center">
             <span className="text-xl font-bold text-primary">
-              S
+              F
             </span>
           </div>
           <span className="text-lg font-semibold text-foreground">
-            SnapBooth
+            Filmbooth
           </span>
         </Link>
 

@@ -228,7 +228,7 @@ function BoothVisit({ onStartOver }: { onStartOver: () => void }) {
 
   // The format step needs to know how many photos are already on the strip
   if (!photosLoaded) {
-    return <div className="min-h-[80vh]" />
+    return <div className="format-page min-h-[80vh]" />
   }
 
   // Rendered at the same place in every step, so changing step can't restart it
@@ -245,7 +245,7 @@ function BoothVisit({ onStartOver }: { onStartOver: () => void }) {
 
   if (step === "format" || step === "film") {
     return (
-      <div className="container">
+      <div className={`container ${step === "format" ? "format-page" : ""}`}>
         {curtain}
         <div className="mx-auto max-w-6xl pb-4 pt-5">
           {step === "format" ? (
@@ -293,11 +293,11 @@ function BoothVisit({ onStartOver }: { onStartOver: () => void }) {
   const frame = twoDigits(photoToRetake !== null ? photoToRetake + 1 : Math.min(photos.length + 1, shotCount))
   const frameTotal = twoDigits(shotCount)
 
-  // As wide as it can be with the whole viewfinder and its shutter still on screen
-  const stageWidth = { "--stage-width": "max(30rem, calc((100svh - 22rem) * 16 / 9))" } as CSSProperties
+  // Never wider than 40rem, and narrower on short screens to keep the shutter in view
+  const stageWidth = { "--stage-width": "clamp(30rem, calc((100svh - 22rem) * 16 / 9), 40rem)" } as CSSProperties
 
   return (
-    <div className="studio px-4 pb-12 pt-5 sm:px-[calc(4vw+1.5rem)]" style={stageWidth}>
+    <div className="studio min-h-[calc(100svh-4rem-1px)] px-4 pb-12 pt-5 sm:px-[calc(4vw+1.5rem)]" style={stageWidth}>
       {curtain}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="mx-auto w-full max-w-[110rem]">
         <div className="mb-4 grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-4 lg:grid-cols-[1fr_auto_1fr]">

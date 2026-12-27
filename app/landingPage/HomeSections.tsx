@@ -20,7 +20,7 @@ export const TrustBand = () => (
 
 const STEPS: { icon: LucideIcon; title: string; description: string }[] = [
   { icon: Camera, title: "Snap", description: "Strike a pose before the countdown hits zero." },
-  { icon: Film, title: "Pick a style", description: "Nine film looks, four papers, three strip lengths." },
+  { icon: Film, title: "Pick a style", description: "Ten film looks, four papers, three strip lengths." },
   { icon: Download, title: "Save", description: "Download the strip and send it to whoever blinked." },
 ];
 
@@ -95,7 +95,7 @@ export const About = () => (
       <h2 className="text-3xl font-bold tracking-tight md:text-4xl">A photo booth without the queue</h2>
       <div className="mt-6 space-y-4 text-lg leading-relaxed text-muted-foreground">
         <p>
-          SnapBooth is a free photo booth that runs in your browser. It works with the camera you already have, so there
+          Filmbooth is a free photo booth that runs in your browser. It works with the camera you already have, so there
           is nothing to install and no coins to find.
         </p>
         <p>

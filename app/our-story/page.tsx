@@ -7,7 +7,7 @@ import { Footer } from "../landingPage/Footer"
 
 export const metadata: Metadata = {
   title: "Our story",
-  description: "Why SnapBooth exists and what it cares about.",
+  description: "Why Filmbooth exists and what it cares about.",
 }
 
 const HIGHLIGHTS = [
@@ -38,7 +38,7 @@ export default function OurStoryPage() {
               frames, no time to think, and something worth sticking on the fridge.
             </p>
             <p>
-              SnapBooth brings that to the browser. It keeps the parts that make a booth fun, like the countdown and the
+              Filmbooth brings that to the browser. It keeps the parts that make a booth fun, like the countdown and the
               silly third frame, and leaves out the queue.
             </p>
           </div>
