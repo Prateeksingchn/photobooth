@@ -19,7 +19,7 @@ export const Hero = () => {
           Pull faces at your webcam, choose a film look and walk away with a photo strip you can keep.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
-          <Button asChild className="h-12 px-7 text-base has-[>svg]:px-7">
+          <Button asChild variant="solid" className="h-12 px-7 text-base has-[>svg]:px-7">
             <Link href="/photobooth">
               <Camera />
               Step into the booth

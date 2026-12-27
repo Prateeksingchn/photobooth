@@ -60,7 +60,7 @@ export function FilmStep({ film, onFilmChange, onBack, onConfirm }: FilmStepProp
           <ArrowLeft />
           Back to format
         </Button>
-        <Button onClick={onConfirm} className="h-12 px-10 text-base">
+        <Button variant="solid" onClick={onConfirm} className="h-12 px-10 text-base">
           Load film and enter the booth
         </Button>
       </div>

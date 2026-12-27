@@ -118,7 +118,7 @@ export function FormatStep({
       </fieldset>
 
       <div className="mt-10 flex justify-center">
-        <Button onClick={onConfirm} className="h-12 w-full px-8 text-base has-[>svg]:px-8 sm:w-auto">
+        <Button variant="solid" onClick={onConfirm} className="h-12 w-full px-8 text-base has-[>svg]:px-8 sm:w-auto">
           Confirm and choose film
           <ArrowRight />
         </Button>

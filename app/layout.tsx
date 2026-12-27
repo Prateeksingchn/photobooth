@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import { Toaster } from '@/components/ui/toaster'
+import { CustomCursor } from '@/components/site/custom-cursor'
+import { PageLoader } from '@/components/site/page-loader'
 import './globals.css'
 import { Permanent_Marker, Playfair_Display } from "next/font/google";
 
@@ -33,6 +35,11 @@ export default function RootLayout({
       <body>
         {children}
         <Toaster />
+        <PageLoader />
+        <noscript>
+          <style>{'.page-loader { display: none; }'}</style>
+        </noscript>
+        <CustomCursor />
       </body>
     </html>
   )

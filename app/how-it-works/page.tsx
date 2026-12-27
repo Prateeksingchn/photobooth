@@ -69,7 +69,7 @@ export default function HowItWorksPage() {
           {/* Two identical halves, so sliding by half the width loops cleanly */}
           <div aria-hidden="true" className="flex w-max animate-marquee motion-reduce:animate-none">
             {Array.from({ length: 8 }, () => TERMS).flat().map((term, i) => (
-              <span key={i} className="flex items-center whitespace-nowrap font-display text-xl italic">
+              <span key={i} className="flex items-center whitespace-nowrap font-display text-xl font-semibold italic">
                 {term}
                 <span className="mx-8 h-1.5 w-1.5 rounded-full bg-primary" />
               </span>
@@ -81,7 +81,7 @@ export default function HowItWorksPage() {
           {STEPS.map(({ title, body, visual }, i) => (
             <li key={title} className="mx-auto grid max-w-5xl items-center gap-12 md:grid-cols-2 md:gap-20">
               <div className={i % 2 === 1 ? "md:order-2" : ""}>
-                <p className="font-display text-6xl italic text-primary" aria-hidden="true">
+                <p className="font-display text-6xl font-semibold italic text-primary" aria-hidden="true">
                   {i + 1}
                 </p>
                 <h2 className="mt-3 text-3xl font-bold tracking-tight md:text-4xl">{title}</h2>
@@ -96,7 +96,7 @@ export default function HowItWorksPage() {
           <div className="container py-20 text-center">
             <h2 className="text-3xl font-bold tracking-tight md:text-5xl">The booth is free. Hop in.</h2>
             <p className="mt-4 text-background/70">A full strip takes less than a minute.</p>
-            <Button asChild variant="secondary" className="mt-8 h-12 px-8 text-base">
+            <Button asChild variant="secondary" className="mt-8 h-12 rounded-none px-8 text-base font-bold">
               <Link href="/photobooth">Step into the booth</Link>
             </Button>
           </div>

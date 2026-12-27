@@ -22,6 +22,7 @@ import { FilmStep } from "@/components/booth/film-step"
 import { BoothTransition } from "@/components/booth/booth-transition"
 import { DEFAULT_SETUP, getFilm, getFormat, getPaper, parseSetup, type BoothSetup } from "@/lib/booth-options"
 import { renderStrip, type TemplateId } from "@/lib/strip-renderer"
+import { SOUND_STORAGE_KEY, isSoundEnabled } from "@/lib/sound"
 
 type BoothStep = "format" | "film" | "studio"
 
@@ -95,6 +96,7 @@ export default function PhotoBooth() {
     const restored: string[] = savedPhotos ? JSON.parse(savedPhotos) : []
     setPhotos(restored)
     setSetup(parseSetup(localStorage.getItem("photobooth-setup")))
+    setSoundEnabled(isSoundEnabled())
     setPhotosLoaded(true)
   }, [])
 
@@ -115,8 +117,10 @@ export default function PhotoBooth() {
 
   // Save sound preference
   useEffect(() => {
-    localStorage.setItem("photobooth-sound", soundEnabled.toString())
-  }, [soundEnabled])
+    if (photosLoaded) {
+      localStorage.setItem(SOUND_STORAGE_KEY, soundEnabled.toString())
+    }
+  }, [soundEnabled, photosLoaded])
 
   const handleCapture = (photoData: string) => {
     if (photoToRetake !== null) {

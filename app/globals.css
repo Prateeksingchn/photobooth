@@ -4,15 +4,16 @@
 
 @layer base {
   :root {
-    /* Warm cream paper, near-black ink and a coral accent. Coral (#e2574c) is for
-       accents and selected states. Solid buttons use the ink colour. */
+    /* Warm cream paper, near-black ink and a vivid red accent. The red (--primary) is
+       for accents and selected states. Solid buttons are near-black. --primary and --ring
+       are oklch channels, the rest are hsl. */
     --background: 40 50% 96%;
     --foreground: 20 14% 7%;
     --card: 40 60% 98.5%;
     --card-foreground: 20 14% 7%;
     --popover: 40 60% 98.5%;
     --popover-foreground: 20 14% 7%;
-    --primary: 4.4 72.1% 59.2%;
+    --primary: 0.637 0.237 25.331;
     --primary-foreground: 40 60% 98.5%;
     --secondary: 38 32% 90%;
     --secondary-foreground: 20 14% 10%;
@@ -24,7 +25,7 @@
     --destructive-foreground: 40 60% 98.5%;
     --border: 36 22% 84%;
     --input: 36 18% 78%;
-    --ring: 4.4 72.1% 59.2%;
+    --ring: 0.637 0.237 25.331;
     --radius: 0.75rem;
   }
 }
@@ -36,6 +37,12 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* Set by CustomCursor while it is active. !important beats the cursor-* utilities. */
+.has-custom-cursor,
+.has-custom-cursor * {
+  cursor: none !important;
 }
 
 /* Video filters */

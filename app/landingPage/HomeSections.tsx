@@ -75,7 +75,7 @@ export const Scrapbook = () => (
         <p className="mx-auto mt-2 max-w-md text-background/70">
           Take a strip you love and hold on to it. When the wall opens for submissions, we’d like to see it here.
         </p>
-        <Button asChild variant="secondary" className="mt-6 h-11 px-6">
+        <Button asChild variant="secondary" className="mt-6 h-11 rounded-none px-6 font-bold">
           <Link href="/photobooth">Make a strip</Link>
         </Button>
       </div>

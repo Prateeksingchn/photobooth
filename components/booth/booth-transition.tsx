@@ -56,7 +56,7 @@ export function BoothTransition({ onCovered, onDone }: BoothTransitionProps) {
         initial={{ opacity: 0 }}
         animate={{ opacity: isOpening ? 0 : 1 }}
         transition={{ duration: 0.25, delay: isOpening ? 0 : 0.35 }}
-        className="absolute inset-0 flex items-center justify-center font-display text-4xl italic text-background md:text-6xl"
+        className="absolute inset-0 flex items-center justify-center font-display text-4xl font-semibold italic text-background md:text-6xl"
       >
         Step inside
       </motion.p>

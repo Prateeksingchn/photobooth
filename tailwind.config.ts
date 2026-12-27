@@ -21,11 +21,11 @@ const config = {
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
+        ring: "oklch(var(--ring) / <alpha-value>)",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         primary: {
-          DEFAULT: "hsl(var(--primary))",
+          DEFAULT: "oklch(var(--primary) / <alpha-value>)",
           foreground: "hsl(var(--primary-foreground))",
         },
         secondary: {
@@ -76,11 +76,16 @@ const config = {
           "50%": { opacity: "0.5" },
           "100%": { transform: "scale(1.2)", opacity: "0" },
         },
+        "loader-pulse": {
+          "0%, 100%": { opacity: "0.7" },
+          "50%": { opacity: "0.3" },
+        },
         marquee: {
           to: { transform: "translateX(-50%)" },
         },
       },
       animation: {
+        "loader-pulse": "loader-pulse 2s ease-in-out infinite",
         marquee: "marquee 40s linear infinite",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
