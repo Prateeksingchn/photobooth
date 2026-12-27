@@ -13,7 +13,8 @@ interface BoothTransitionProps {
   onDone: () => void
 }
 
-/** Two dark panels slide shut over the wizard, then part to reveal the camera */
+/** Two dark panels slide shut over the wizard, then part to reveal the camera. The colours
+    are fixed, because the theme goes from light to dark while the panels are shut. */
 export function BoothTransition({ onCovered, onDone }: BoothTransitionProps) {
   const [isOpening, setIsOpening] = useState(false)
   const reduceMotion = useReducedMotion()
@@ -44,19 +45,19 @@ export function BoothTransition({ onCovered, onDone }: BoothTransitionProps) {
       <motion.div
         {...panel("-100%")}
         transition={transition}
-        className="absolute inset-y-0 left-0 w-[calc(50%+1px)] border-r border-white/10 bg-foreground"
+        className="absolute inset-y-0 left-0 w-[calc(50%+1px)] border-r border-white/10 bg-[hsl(20_14%_7%)]"
       />
       <motion.div
         {...panel("100%")}
         transition={transition}
-        className="absolute inset-y-0 right-0 w-1/2 border-l border-white/10 bg-foreground"
+        className="absolute inset-y-0 right-0 w-1/2 border-l border-white/10 bg-[hsl(20_14%_7%)]"
       />
       <motion.p
         role="status"
         initial={{ opacity: 0 }}
         animate={{ opacity: isOpening ? 0 : 1 }}
         transition={{ duration: 0.25, delay: isOpening ? 0 : 0.35 }}
-        className="absolute inset-0 flex items-center justify-center font-display text-4xl font-semibold italic text-background md:text-6xl"
+        className="absolute inset-0 flex items-center justify-center font-display text-4xl font-semibold italic text-[hsl(40_50%_96%)] md:text-6xl"
       >
         Step inside
       </motion.p>

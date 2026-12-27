@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress"
 import { CameraIcon, Loader2 } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Button } from "@/components/ui/button"
+import { studioButton } from "@/components/booth/studio-styles"
 
 const COUNTDOWN_SECONDS = 3
 const DELAY_BETWEEN_SHOTS_MS = 2000
@@ -339,7 +340,7 @@ export function Camera({
 
   return (
     <div className="relative">
-      <Card className={`overflow-hidden aspect-video relative ${filter !== "normal" ? `filter-${filter}` : ""}`}>
+      <Card className={`overflow-hidden aspect-video relative gap-0 rounded-none border-0 bg-black py-0 ${filter !== "normal" ? `filter-${filter}` : ""}`}>
         <AnimatePresence mode="wait">
           {!cameraActive ? (
             <motion.div
@@ -347,7 +348,7 @@ export function Camera({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 flex items-center justify-center bg-muted/80 backdrop-blur-sm"
+              className="absolute inset-0 z-[1] flex items-center justify-center bg-muted/80 backdrop-blur-sm"
             >
               <div className="text-center p-6 rounded-lg">
                 <CameraIcon className="mx-auto h-12 w-12 text-muted-foreground opacity-50" />
@@ -361,7 +362,7 @@ export function Camera({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 flex items-center justify-center bg-background/80 backdrop-blur-sm"
+              className="absolute inset-0 z-[1] flex items-center justify-center bg-background/80 backdrop-blur-sm"
             >
               <div className="text-center">
                 <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
@@ -393,7 +394,7 @@ export function Camera({
                   initial={{ opacity: 0, scale: 0.5 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 1.5 }}
-                  className="text-7xl font-bold"
+                  className="font-mono text-7xl font-bold"
                 >
                   {countdown}
                 </motion.div>
@@ -438,9 +439,11 @@ export function Camera({
         <Button
           onClick={handleManualCapture}
           disabled={!canUseShutter}
-          className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-white/90 text-foreground hover:bg-white"
+          aria-label="Shutter: take one photo now"
+          className={`absolute bottom-3 left-1/2 z-10 h-10 -translate-x-1/2 border border-white/60 bg-black/70 text-white hover:bg-black sm:bottom-4 ${studioButton}`}
         >
-          <CameraIcon className="h-6 w-6" />
+          <CameraIcon />
+          <span className="hidden sm:inline">Shutter</span>
         </Button>
       )}
     </div>

@@ -28,6 +28,32 @@
     --ring: 0.637 0.237 25.331;
     --radius: 0.75rem;
   }
+
+  /* The studio is a darkroom: near-black, sharp corners, same red. Set on html, so the
+     header, toasts and menus around it go dark too, but only while it is on screen. */
+  html:has(.studio) {
+    color-scheme: dark;
+    --background: 24 7% 8%;
+    --foreground: 40 20% 95%;
+    --card: 24 7% 10%;
+    --card-foreground: 40 20% 95%;
+    --popover: 24 7% 11%;
+    --popover-foreground: 40 20% 95%;
+    --secondary: 24 5% 18%;
+    --secondary-foreground: 40 20% 95%;
+    --muted: 24 5% 15%;
+    --muted-foreground: 35 7% 64%;
+    --accent: 24 5% 18%;
+    --accent-foreground: 40 20% 95%;
+    --border: 28 5% 22%;
+    --input: 28 5% 32%;
+    --radius: 0px;
+  }
+}
+
+/* Vignette behind the whole studio */
+.studio {
+  background: radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(0, 0, 0, 0.6) 110%);
 }
 
 @layer base {

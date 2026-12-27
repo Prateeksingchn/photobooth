@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { StripPrint } from "@/components/booth/strip-print"
+import { readout, studioButton, studioTab, studioTabsList } from "@/components/booth/studio-styles"
 import type { PaperStock, StripFormat } from "@/lib/booth-options"
 import { TEMPLATES, getStripLayout, renderStrip, type TemplateId } from "@/lib/strip-renderer"
 
@@ -64,22 +65,22 @@ export function PhotoStrip({ photos, format, paper, isPrinting, onPrinted, onDow
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold">Your Photo Strip</h2>
-        <div className="space-x-2">
-          <Button variant="outline" onClick={onReset} size="sm">
-            <RefreshCw className="mr-2 h-4 w-4" />
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="font-display text-3xl font-bold">Your Photo Strip</h2>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={onReset} className={`h-10 ${studioButton}`}>
+            <RefreshCw />
             New Strip
           </Button>
-          <Button onClick={handleDownload} disabled={!isComplete || isDownloading}>
+          <Button onClick={handleDownload} disabled={!isComplete || isDownloading} className={`h-10 ${studioButton}`}>
             {isDownloading ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="animate-spin" />
                 Downloading...
               </>
             ) : (
               <>
-                <Download className="h-4 w-4 mr-2" />
+                <Download />
                 Download Strip
               </>
             )}
@@ -89,12 +90,12 @@ export function PhotoStrip({ photos, format, paper, isPrinting, onPrinted, onDow
 
       {photos.length === 0 ? (
         <div className="text-center py-12 border-2 border-dashed rounded-lg">
-          <h3 className="text-lg font-medium">No Photos Yet</h3>
+          <h3 className={`text-sm ${readout}`}>No Photos Yet</h3>
           <p className="text-muted-foreground mt-2">Take some photos to create your photo strip!</p>
         </div>
       ) : !isComplete ? (
         <div className="text-center py-12 border-2 border-dashed rounded-lg">
-          <h3 className="text-lg font-medium">Photo Strip Incomplete</h3>
+          <h3 className={`text-sm ${readout}`}>Photo Strip Incomplete</h3>
           <p className="text-muted-foreground mt-2">
             Take {missing} more photo{missing > 1 ? "s" : ""} to complete your strip!
           </p>
@@ -109,7 +110,8 @@ export function PhotoStrip({ photos, format, paper, isPrinting, onPrinted, onDow
                 <Button
                   variant="secondary"
                   size="icon"
-                  className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                  aria-label={`Retake photo ${index + 1}`}
+                  className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                   onClick={() => onRetake(index)}
                 >
                   <Pencil className="h-3 w-3" />
@@ -121,7 +123,7 @@ export function PhotoStrip({ photos, format, paper, isPrinting, onPrinted, onDow
                 key={`empty-${index}`}
                 className="h-24 w-32 bg-muted rounded-md border flex items-center justify-center"
               >
-                <span className="text-muted-foreground">Empty</span>
+                <span className={`text-muted-foreground ${readout}`}>Empty</span>
               </div>
             ))}
           </div>
@@ -129,9 +131,9 @@ export function PhotoStrip({ photos, format, paper, isPrinting, onPrinted, onDow
       ) : (
         <div className="space-y-4">
           <Tabs value={selectedTemplate} onValueChange={(value) => setSelectedTemplate(value as TemplateId)}>
-            <TabsList className="grid grid-cols-4 mb-4">
+            <TabsList className={`mb-4 grid w-full grid-cols-2 sm:grid-cols-4 ${studioTabsList}`}>
               {TEMPLATES.map((template) => (
-                <TabsTrigger key={template.id} value={template.id}>
+                <TabsTrigger key={template.id} value={template.id} className={studioTab}>
                   {template.name}
                 </TabsTrigger>
               ))}
@@ -165,12 +167,12 @@ export function PhotoStrip({ photos, format, paper, isPrinting, onPrinted, onDow
                 ref={canvasRef}
                 role="img"
                 aria-label={`Your ${shotCount}-photo strip on ${paper.name} paper`}
-                className="block max-h-[80vh] max-w-full shadow-lg ring-1 ring-black/10"
+                className="block max-h-[80vh] max-w-full shadow-lg ring-1 ring-white/20"
               />
             </StripPrint>
           </div>
 
-          <p className="text-center text-sm text-muted-foreground">
+          <p className={`text-center text-muted-foreground ${readout}`}>
             {selectedTemplate === "modern" ? "Contact sheet" : `${format.dimensions} strip`}, {layout.width} × {layout.height} px
           </p>
 
@@ -188,7 +190,8 @@ export function PhotoStrip({ photos, format, paper, isPrinting, onPrinted, onDow
                 <Button
                   variant="secondary"
                   size="icon"
-                  className="absolute top-2 right-2 h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                  aria-label={`Retake photo ${index + 1}`}
+                  className="absolute top-2 right-2 h-8 w-8 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                   onClick={() => onRetake(index)}
                 >
                   <Pencil className="h-4 w-4" />
