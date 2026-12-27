@@ -37,7 +37,7 @@ export function CaptionForm({ paper, isPrinting, onConfirm }: CaptionFormProps) 
             <label
               key={option.id}
               title={option.name}
-              className="block size-7 cursor-pointer rounded-full border-2 border-white/40 ring-offset-2 ring-offset-card has-[:checked]:ring-2 has-[:checked]:ring-primary has-[:focus-visible]:border-primary"
+              className="block size-7 cursor-pointer rounded-full border-2 border-foreground/25 ring-offset-2 ring-offset-card has-[:checked]:ring-2 has-[:checked]:ring-primary has-[:focus-visible]:border-primary"
               style={{ backgroundColor: option.color }}
             >
               <input

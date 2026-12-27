@@ -3,11 +3,11 @@
 import { FORMATS, PAPERS, getPaper, type FormatId, type PaperId } from "@/lib/booth-options"
 import { Button } from "@/components/ui/button"
 import { MoodPhoto } from "@/components/site/mood-photo"
-import { StepHeading } from "@/components/booth/step-heading"
+import { StepActions, StepHeading } from "@/components/booth/step-heading"
 import { ArrowRight } from "lucide-react"
 
 const optionClass =
-  "relative cursor-pointer rounded-lg border-2 border-border bg-card transition-colors hover:border-muted-foreground/40 has-[:checked]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:disabled]:hover:border-border"
+  "relative scroll-mb-24 cursor-pointer rounded-lg border-2 border-border bg-card transition-colors hover:border-muted-foreground/40 has-[:checked]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:disabled]:hover:border-border"
 
 interface FormatStepProps {
   format: FormatId
@@ -38,7 +38,7 @@ export function FormatStep({
       </StepHeading>
 
       {photoCount > 0 && (
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted px-4 py-3 text-sm">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted px-4 py-3 text-sm">
           <p>
             You have {photoCount} {photoCount === 1 ? "photo" : "photos"} on your current strip. Formats too short to
             hold them are unavailable.
@@ -51,9 +51,9 @@ export function FormatStep({
 
       <fieldset>
         <legend className="sr-only">Strip format</legend>
-        <div className="grid gap-4 md:grid-cols-3 md:gap-6">
+        <div className="grid gap-3 md:grid-cols-3 md:gap-5">
           {FORMATS.map((option) => (
-            <label key={option.id} className={`${optionClass} flex gap-5 p-5`}>
+            <label key={option.id} className={`${optionClass} flex gap-5 p-4`}>
               <input
                 type="radio"
                 name="format"
@@ -73,10 +73,10 @@ export function FormatStep({
                   ))}
                 </span>
               </span>
-              <span className="flex min-h-40 flex-1 flex-col">
+              <span className="flex flex-1 md:min-h-40 flex-col">
                 <span className="font-display text-2xl font-bold">{option.name}</span>
                 <span className="mt-1 text-sm text-muted-foreground">{option.description}</span>
-                <span className="mt-auto flex justify-between gap-3 border-t pt-3 text-sm">
+                <span className="mt-3 flex justify-between gap-3 border-t pt-3 md:mt-auto text-sm">
                   <span>
                     <span className="block text-xs text-muted-foreground">Exposures</span>
                     <span className="font-semibold">{option.shots}</span>
@@ -92,12 +92,12 @@ export function FormatStep({
         </div>
       </fieldset>
 
-      <fieldset className="mt-14">
-        <legend className="font-display text-3xl font-bold">Paper stock</legend>
-        <p className="mt-2 text-muted-foreground">This becomes the background of your strip.</p>
-        <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+      <fieldset className="mt-6">
+        <legend className="font-display text-xl font-bold">Paper stock</legend>
+        <p className="text-sm text-muted-foreground">This becomes the background of your strip.</p>
+        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
           {PAPERS.map((option) => (
-            <label key={option.id} className={`${optionClass} p-4 text-center`}>
+            <label key={option.id} className={`${optionClass} flex items-center gap-3 p-3`}>
               <input
                 type="radio"
                 name="paper"
@@ -107,22 +107,22 @@ export function FormatStep({
                 className="sr-only"
               />
               <span
-                className="block h-16 rounded-sm ring-1 ring-inset ring-black/10"
+                className="block h-10 w-12 shrink-0 rounded-sm ring-1 ring-inset ring-black/10"
                 style={{ backgroundColor: option.color }}
                 aria-hidden="true"
               />
-              <span className="mt-3 block text-sm font-medium">{option.name}</span>
+              <span className="text-sm font-medium">{option.name}</span>
             </label>
           ))}
         </div>
       </fieldset>
 
-      <div className="mt-10 flex justify-center">
+      <StepActions>
         <Button variant="solid" onClick={onConfirm} className="h-12 w-full px-8 text-base has-[>svg]:px-8 sm:w-auto">
           Confirm and choose film
           <ArrowRight />
         </Button>
-      </div>
+      </StepActions>
     </section>
   )
 }

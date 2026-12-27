@@ -30,7 +30,8 @@
   }
 
   /* The studio is a darkroom: near-black, sharp corners, same red. Set on html, so the
-     header, toasts and menus around it go dark too, but only while it is on screen. */
+     header, toasts and menus around it go dark too, but only while it is on screen: from
+     the first shot until the film is developed. */
   html:has(.studio) {
     color-scheme: dark;
     --background: 24 7% 8%;

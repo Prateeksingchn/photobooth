@@ -40,14 +40,14 @@ export function FilterSelector({ currentFilter, onChange }: FilterSelectorProps)
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" className={`relative h-11 w-full overflow-hidden ${studioButton}`}>
+        <Button variant="outline" className={`relative h-9 w-full overflow-hidden ${studioButton} text-[10px]`}>
           <motion.div animate={{ rotate: isOpen ? 180 : 0 }} transition={{ duration: 0.3 }} className="absolute left-3">
             <Paintbrush className="h-4 w-4" />
           </motion.div>
           <span className="ml-6">Film: {getFilm(currentFilter).name}</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-[var(--radix-dropdown-menu-trigger-width)] min-w-[260px] rounded-none">
+      <DropdownMenuContent align="end" className="w-[var(--radix-dropdown-menu-trigger-width)] min-w-[260px] rounded-none">
         {FILMS.filter((film) => film.featured).map(renderItem)}
         <DropdownMenuSeparator />
         {FILMS.filter((film) => !film.featured).map(renderItem)}

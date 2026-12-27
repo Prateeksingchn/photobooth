@@ -1,5 +1,5 @@
-// Shared looks for the studio's camera-readout style. Colours come from the dark
-// palette in globals.css (html:has(.studio)).
+// Shared looks for the camera-readout style of the studio and the print view. Colours
+// come from the palette in globals.css: dark while .studio is on screen, light after it.
 
 /** Tracked monospace caps, like the text in a viewfinder */
 export const readout = "font-mono text-xs uppercase tracking-[0.16em]"

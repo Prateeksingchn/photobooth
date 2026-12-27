@@ -15,6 +15,8 @@ interface PrintViewProps {
   photos: string[]
   format: StripFormat
   paper: PaperStock
+  /** The loader is about to lift. Everything after it is light. */
+  onDeveloped: () => void
   onStartOver: () => void
 }
 
@@ -26,13 +28,19 @@ interface FinishedStrip {
 }
 
 /** Everything after the last photo: develop the film, write a note, then print the strip */
-export function PrintView({ photos, format, paper, onStartOver }: PrintViewProps) {
+export function PrintView({ photos, format, paper, onDeveloped, onStartOver }: PrintViewProps) {
   const [phase, setPhase] = useState<PrintPhase>("developing")
   const [strip, setStrip] = useState<FinishedStrip | null>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const isMounted = useRef(false)
   const stopPrintingSound = useRef<() => void>(undefined)
   const { toast } = useToast()
+
+  // Read through a ref so a parent render can't restart the timer
+  const latestOnDeveloped = useRef(onDeveloped)
+  useEffect(() => {
+    latestOnDeveloped.current = onDeveloped
+  })
 
   useEffect(() => {
     isMounted.current = true
@@ -45,7 +53,10 @@ export function PrintView({ photos, format, paper, onStartOver }: PrintViewProps
 
   useEffect(() => {
     const stopSwish = playChemicalSwish()
-    const timer = setTimeout(() => setPhase("caption"), SWISH_SECONDS * 1000)
+    const timer = setTimeout(() => {
+      setPhase("caption")
+      latestOnDeveloped.current()
+    }, SWISH_SECONDS * 1000)
     return () => {
       clearTimeout(timer)
       stopSwish()
@@ -90,10 +101,11 @@ export function PrintView({ photos, format, paper, onStartOver }: PrintViewProps
   }
 
   return (
-    <div className="mx-auto max-w-5xl" data-testid="print-view" data-phase={phase}>
+    // The dark studio theme ends with the loader, which fades out over the light page
+    <div className={`mx-auto max-w-5xl ${phase === "developing" ? "studio" : ""}`} data-testid="print-view" data-phase={phase}>
       <FilmLoader isShowing={phase === "developing"} text="Developing Film..." />
 
-      <h1 ref={headingRef} tabIndex={-1} className="font-display text-5xl font-bold text-white outline-none md:text-6xl">
+      <h1 ref={headingRef} tabIndex={-1} className="font-display text-5xl font-bold outline-none md:text-6xl">
         {phase === "print" ? "Your strip" : "Sign your strip"}
       </h1>
 
@@ -128,11 +140,12 @@ export function PrintView({ photos, format, paper, onStartOver }: PrintViewProps
               width={format.width}
               height={format.height}
               alt={`Your ${format.shots}-photo strip on ${paper.name} paper`}
+              // The outline keeps pale paper visible on the pale page.
               // Starting the sound from the slide itself keeps the two together
               onAnimationStart={() => {
                 stopPrintingSound.current = playPrintingSound()
               }}
-              className="strip-print block h-auto max-h-[80vh] w-auto max-w-full"
+              className="strip-print block outline outline-1 -outline-offset-1 outline-black/10 h-auto max-h-[80vh] w-auto max-w-full"
               style={{ animationDuration: `${PRINT_SECONDS}s` }}
             />
           ) : (
