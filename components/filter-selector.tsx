@@ -1,6 +1,6 @@
 "use client"
 
-import type { FilterType } from "@/components/photo-booth"
+import { FILMS, getFilm, type FilmStock, type FilterType } from "@/lib/booth-options"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -21,63 +21,35 @@ interface FilterSelectorProps {
 export function FilterSelector({ currentFilter, onChange }: FilterSelectorProps) {
   const [isOpen, setIsOpen] = useState(false)
 
-  const filters: { value: FilterType; label: string; category: "basic" | "advanced" }[] = [
-    { value: "normal", label: "Normal", category: "basic" },
-    { value: "grayscale", label: "Grayscale", category: "basic" },
-    { value: "sepia", label: "Sepia", category: "basic" },
-    { value: "invert", label: "Invert", category: "basic" },
-    { value: "blur", label: "Blur", category: "basic" },
-    { value: "vintage", label: "Vintage", category: "advanced" },
-    { value: "noir", label: "Film Noir", category: "advanced" },
-    { value: "blueprint", label: "Blueprint", category: "advanced" },
-    { value: "popart", label: "Pop Art", category: "advanced" },
-  ]
+  const renderItem = (film: FilmStock) => (
+    <DropdownMenuItem
+      key={film.value}
+      onClick={() => {
+        onChange(film.value)
+        setIsOpen(false)
+      }}
+      className={`${currentFilter === film.value ? "bg-muted" : ""} cursor-pointer`}
+    >
+      <div className={`w-3 h-3 rounded-full mr-2 filter-preview filter-preview-${film.value}`} />
+      {film.name}
+      <span className="ml-auto text-xs text-muted-foreground">{film.label}</span>
+    </DropdownMenuItem>
+  )
 
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="w-[180px] relative overflow-hidden">
+        <Button variant="outline" className="w-[220px] relative overflow-hidden">
           <motion.div animate={{ rotate: isOpen ? 180 : 0 }} transition={{ duration: 0.3 }} className="absolute left-3">
             <Paintbrush className="h-4 w-4" />
           </motion.div>
-          <span className="ml-6 capitalize">{currentFilter} Filter</span>
+          <span className="ml-6">Film: {getFilm(currentFilter).name}</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-[180px]">
-        {filters
-          .filter((f) => f.category === "basic")
-          .map((filter) => (
-            <DropdownMenuItem
-              key={filter.value}
-              onClick={() => {
-                onChange(filter.value)
-                setIsOpen(false)
-              }}
-              className={`${currentFilter === filter.value ? "bg-muted" : ""} cursor-pointer`}
-            >
-              <div className={`w-3 h-3 rounded-full mr-2 filter-preview filter-preview-${filter.value}`} />
-              {filter.label}
-            </DropdownMenuItem>
-          ))}
-
+      <DropdownMenuContent align="start" className="w-[220px]">
+        {FILMS.filter((film) => film.featured).map(renderItem)}
         <DropdownMenuSeparator />
-        <div className="px-2 py-1 text-xs text-muted-foreground">Advanced Filters</div>
-
-        {filters
-          .filter((f) => f.category === "advanced")
-          .map((filter) => (
-            <DropdownMenuItem
-              key={filter.value}
-              onClick={() => {
-                onChange(filter.value)
-                setIsOpen(false)
-              }}
-              className={`${currentFilter === filter.value ? "bg-muted" : ""} cursor-pointer`}
-            >
-              <div className={`w-3 h-3 rounded-full mr-2 filter-preview filter-preview-${filter.value}`} />
-              {filter.label}
-            </DropdownMenuItem>
-          ))}
+        {FILMS.filter((film) => !film.featured).map(renderItem)}
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -16,23 +16,21 @@ import { Confetti } from "@/components/confetti"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Loader2 } from "lucide-react"
+import { Loader2, SlidersHorizontal } from "lucide-react"
+import { FormatStep } from "@/components/booth/format-step"
+import { FilmStep } from "@/components/booth/film-step"
+import { BoothTransition } from "@/components/booth/booth-transition"
+import { DEFAULT_SETUP, getFilm, getFormat, getPaper, parseSetup, type BoothSetup } from "@/lib/booth-options"
+import { renderStrip, type TemplateId } from "@/lib/strip-renderer"
 
-export type FilterType =
-  | "normal"
-  | "grayscale"
-  | "sepia"
-  | "invert"
-  | "blur"
-  | "vintage"
-  | "noir"
-  | "blueprint"
-  | "popart"
+type BoothStep = "format" | "film" | "studio"
 
 export default function PhotoBooth() {
   const [photos, setPhotos] = useState<string[]>([])
   const [photosLoaded, setPhotosLoaded] = useState(false)
-  const [currentFilter, setCurrentFilter] = useState<FilterType>("normal")
+  const [step, setStep] = useState<BoothStep>("format")
+  const [isEntering, setIsEntering] = useState(false)
+  const [setup, setSetup] = useState<BoothSetup>(DEFAULT_SETUP)
   const [isCameraSupported, setIsCameraSupported] = useState<boolean>(true)
   const [isCapturing, setIsCapturing] = useState<boolean>(false)
   const [activeTab, setActiveTab] = useState<string>("camera")
@@ -48,8 +46,16 @@ export default function PhotoBooth() {
   const [isCameraInitialized, setIsCameraInitialized] = useState(false)
   const [manualCapture, setManualCapture] = useState(false)
 
-  // Enhanced camera initialization
+  const format = getFormat(setup.format)
+  const paper = getPaper(setup.paper)
+  const shotCount = format.shots
+  const updateSetup = (change: Partial<BoothSetup>) => setSetup((prev) => ({ ...prev, ...change }))
+
+  // Ask for the camera once the studio opens, not while the strip is being set up
+  const inStudio = step === "studio"
   useEffect(() => {
+    if (!inStudio) return
+
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setIsCameraSupported(false)
       setCameraActive(false)
@@ -63,7 +69,9 @@ export default function PhotoBooth() {
 
     // Check camera permission
     navigator.mediaDevices.getUserMedia({ video: true })
-      .then(() => {
+      .then((stream) => {
+        // This only checks permission. The Camera component opens its own stream.
+        stream.getTracks().forEach((track) => track.stop())
         setIsCameraSupported(true)
         setIsCameraInitialized(true)
       })
@@ -76,13 +84,17 @@ export default function PhotoBooth() {
           variant: "destructive",
         })
       })
-  }, [toast])
+  }, [inStudio, toast])
 
-  // Load photos from local storage
+  // Load photos and the setup they were taken with. A strip in progress goes
+  // straight back to the studio.
   useEffect(() => {
     const savedPhotos = localStorage.getItem("photobooth-photos")
-    if (savedPhotos) {
-      setPhotos(JSON.parse(savedPhotos))
+    const restored: string[] = savedPhotos ? JSON.parse(savedPhotos) : []
+    setPhotos(restored)
+    setSetup(parseSetup(localStorage.getItem("photobooth-setup")))
+    if (restored.length > 0) {
+      setStep("studio")
     }
     setPhotosLoaded(true)
   }, [])
@@ -94,6 +106,13 @@ export default function PhotoBooth() {
       localStorage.setItem("photobooth-photos", JSON.stringify(photos))
     }
   }, [photos, photosLoaded])
+
+  // Save the setup, so a reload keeps the same strip length and paper
+  useEffect(() => {
+    if (photosLoaded) {
+      localStorage.setItem("photobooth-setup", JSON.stringify(setup))
+    }
+  }, [setup, photosLoaded])
 
   // Save sound preference
   useEffect(() => {
@@ -112,22 +131,22 @@ export default function PhotoBooth() {
       setPhotos((prev) => [...prev, photoData])
     }
 
-    // If we have 4 photos, show confetti and switch to the strip tab
-    if (photos.length === 3 && photoToRetake === null) {
+    // Once the strip is full, show confetti and switch to the strip tab
+    if (photos.length === shotCount - 1 && photoToRetake === null) {
       setTimeout(() => {
         setShowConfetti(true)
         setActiveTab("strip")
         toast({
           title: "Photo strip complete!",
-          description: "All 4 photos captured. View your photo strip!",
+          description: `All ${shotCount} photos captured. View your photo strip!`,
         })
       }, 500)
     }
   }
 
   const startPhotoSequence = () => {
-    if (photos.length >= 4 && photoToRetake === null) {
-      // Reset if we already have 4 photos and not retaking
+    if (photos.length >= shotCount && photoToRetake === null) {
+      // Reset if we already have a full strip and not retaking
       setPhotos([])
     }
 
@@ -146,6 +165,12 @@ export default function PhotoBooth() {
       title: "Photos cleared",
       description: "Your photo strip has been reset.",
     })
+  }
+
+  const openSetup = () => {
+    setPhotoToRetake(null)
+    setActiveTab("camera")
+    setStep("format")
   }
 
   const handleRetakePhoto = (index: number) => {
@@ -173,11 +198,11 @@ export default function PhotoBooth() {
   }
 
   // Enhanced download function with better error handling
-  const downloadPhotoStrip = async (template: string = 'classic') => {
-    if (photos.length < 4) {
+  const downloadPhotoStrip = async (template: TemplateId = "classic") => {
+    if (photos.length < shotCount) {
       toast({
         title: "Need more photos",
-        description: `Take ${4 - photos.length} more photos to complete your strip.`,
+        description: `Take ${shotCount - photos.length} more ${shotCount - photos.length === 1 ? "photo" : "photos"} to complete your strip.`,
         variant: "destructive",
       })
       return
@@ -186,154 +211,8 @@ export default function PhotoBooth() {
     setIsDownloading(true)
 
     try {
-      const canvas = document.createElement("canvas")
-      const ctx = canvas.getContext("2d")
-      if (!ctx) throw new Error("Canvas context not available")
-
-      // Adjust dimensions based on template
-      let canvasWidth = 1200
-      let canvasHeight = 3000
-      let photoSpacing = 100
-      let marginX = 100
-
-      switch (template) {
-        case 'modern':
-          canvasWidth = 2000
-          canvasHeight = 2000
-          photoSpacing = 40
-          marginX = 40
-          break
-        case 'polaroid':
-          canvasWidth = 1600
-          canvasHeight = 2400
-          photoSpacing = 60
-          marginX = 150
-          break
-        case 'vintage':
-          // Sepia effect and aged paper texture
-          canvasWidth = 1400
-          canvasHeight = 2800
-          photoSpacing = 80
-          marginX = 120
-          break
-      }
-
-      canvas.width = canvasWidth
-      canvas.height = canvasHeight
-
-      // Apply template-specific background
-      switch (template) {
-        case 'modern':
-          // Modern gradient background
-          const modernGradient = ctx.createLinearGradient(0, 0, canvasWidth, canvasHeight)
-          modernGradient.addColorStop(0, '#f8fafc')
-          modernGradient.addColorStop(1, '#e2e8f0')
-          ctx.fillStyle = modernGradient
-          break
-        case 'polaroid':
-          // Pure white background
-          ctx.fillStyle = '#ffffff'
-          break
-        case 'vintage':
-          // Aged paper texture
-          ctx.fillStyle = '#f5e6d3'
-          break
-        default:
-          // Classic white background
-          ctx.fillStyle = '#ffffff'
-      }
-      ctx.fillRect(0, 0, canvasWidth, canvasHeight)
-
-      // Add template-specific header
-      ctx.textAlign = 'center'
-      if (template === 'vintage') {
-        ctx.font = 'bold 72px "Playfair Display", serif'
-        ctx.fillStyle = '#8b4513'
-      } else if (template === 'modern') {
-        ctx.font = 'bold 64px system-ui'
-        ctx.fillStyle = '#1e293b'
-      } else {
-        ctx.font = 'bold 60px system-ui'
-        ctx.fillStyle = '#0f172a'
-      }
-      ctx.fillText('SNAPBOOTH', canvasWidth / 2, 100)
-
-      // Date styling
       const now = new Date()
-      if (template === 'vintage') {
-        ctx.font = '400 28px "Playfair Display", serif'
-        ctx.fillStyle = '#8b4513'
-      } else {
-        ctx.font = '400 24px system-ui'
-        ctx.fillStyle = '#64748b'
-      }
-      ctx.fillText(now.toLocaleDateString(), canvasWidth / 2, 140)
-
-      // Load and draw photos with template-specific styling
-      await Promise.all(photos.map(async (photoSrc, i) => {
-        return new Promise((resolve, reject) => {
-          const img = document.createElement('img')
-          img.onload = () => {
-            const aspectRatio = img.width / img.height
-            let photoWidth, photoHeight, x, y
-
-            switch (template) {
-              case 'modern':
-                // 2x2 grid layout
-                photoWidth = (canvasWidth - (marginX * 3)) / 2
-                photoHeight = photoWidth / aspectRatio
-                x = marginX + (i % 2) * (photoWidth + marginX)
-                y = 200 + Math.floor(i / 2) * (photoHeight + photoSpacing)
-                break
-              case 'polaroid':
-                // Polaroid style with thick borders
-                photoWidth = canvasWidth - (marginX * 2)
-                photoHeight = photoWidth / aspectRatio
-                x = marginX
-                y = 200 + (i * (photoHeight + photoSpacing + 80)) // Extra space for polaroid border
-                // Draw polaroid frame
-                ctx.fillStyle = '#ffffff'
-                ctx.shadowColor = 'rgba(0, 0, 0, 0.1)'
-                ctx.shadowBlur = 20
-                ctx.shadowOffsetY = 10
-                ctx.fillRect(x - 40, y - 40, photoWidth + 80, photoHeight + 120)
-                ctx.shadowColor = 'transparent'
-                break
-              case 'vintage':
-                // Vintage style with sepia effect
-                photoWidth = canvasWidth - (marginX * 2)
-                photoHeight = photoWidth / aspectRatio
-                x = marginX
-                y = 200 + (i * (photoHeight + photoSpacing))
-                // Apply sepia effect
-                ctx.filter = 'sepia(0.5)'
-                break
-              default:
-                // Classic vertical layout
-                photoWidth = canvasWidth - (marginX * 2)
-                photoHeight = photoWidth / aspectRatio
-                x = marginX
-                y = 200 + (i * (photoHeight + photoSpacing))
-            }
-
-            // Draw photo
-            ctx.drawImage(img, x, y, photoWidth, photoHeight)
-            ctx.filter = 'none' // Reset filter
-
-            // Add template-specific decorations
-            if (template === 'polaroid') {
-              // Add polaroid caption area
-              ctx.fillStyle = '#64748b'
-              ctx.font = '400 24px "Permanent Marker", cursive'
-              ctx.fillText(`Photo ${i + 1}`, x + photoWidth / 2, y + photoHeight + 60)
-            }
-
-            resolve(null)
-          }
-          img.onerror = reject
-          img.src = photoSrc
-        })
-      }))
+      const canvas = await renderStrip({ photos, format, paper, template, date: now })
 
       // Convert to high-quality JPEG
       const dataUrl = canvas.toDataURL('image/jpeg', 1.0)
@@ -376,9 +255,71 @@ export default function PhotoBooth() {
     })
   }
 
+  // The saved photos decide which step to show first
+  if (!photosLoaded) {
+    return <div className="min-h-[70vh]" />
+  }
+
+  // Rendered at the same place in every step, so changing step can't restart it
+  const transition = isEntering && (
+    <BoothTransition
+      onCovered={() => {
+        setStep("studio")
+        window.scrollTo(0, 0)
+      }}
+      onDone={() => setIsEntering(false)}
+    />
+  )
+
+  if (step !== "studio") {
+    return (
+      <div className="mx-auto max-w-5xl">
+        {transition}
+        <div className="py-8">
+          {step === "format" ? (
+            <FormatStep
+              format={setup.format}
+              paper={setup.paper}
+              photoCount={photos.length}
+              onFormatChange={(format) => updateSetup({ format })}
+              onPaperChange={(paper) => updateSetup({ paper })}
+              onStartFresh={() => setPhotos([])}
+              onConfirm={() => setStep("film")}
+            />
+          ) : (
+            <FilmStep
+              film={setup.film}
+              onFilmChange={(film) => updateSetup({ film })}
+              onBack={() => setStep("format")}
+              onConfirm={() => setIsEntering(true)}
+            />
+          )}
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl">
+      {transition}
       <div className="py-8">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="font-display text-3xl font-bold">The studio</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {format.name}: {shotCount} shots on {paper.name} paper
+              <span
+                className="ml-2 inline-block h-3 w-3 rounded-full align-middle ring-1 ring-black/20"
+                style={{ backgroundColor: paper.color }}
+                aria-hidden="true"
+              />
+            </p>
+          </div>
+          <Button variant="outline" size="sm" onClick={openSetup} disabled={isCapturing}>
+            <SlidersHorizontal className="h-4 w-4" />
+            Change setup
+          </Button>
+        </div>
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <div className="flex items-center justify-between mb-6">
             <TabsList className="grid w-full max-w-md grid-cols-2">
@@ -391,7 +332,7 @@ export default function PhotoBooth() {
               <TabsTrigger value="strip" className="relative">
                 <div className="flex items-center gap-2">
                   <Image className="h-4 w-4" />
-                  <span>Photos ({photos.length}/4)</span>
+                  <span>Photos ({photos.length}/{shotCount})</span>
                 </div>
               </TabsTrigger>
             </TabsList>
@@ -435,10 +376,11 @@ export default function PhotoBooth() {
                         <div className="relative aspect-video">
                           <Camera
                             onCapture={handleCapture}
-                            filter={currentFilter}
+                            filter={setup.film}
                             isCapturing={isCapturing}
                             setIsCapturing={setIsCapturing}
                             photoCount={photos.length}
+                            shotCount={shotCount}
                             cameraActive={cameraActive}
                             soundEnabled={soundEnabled}
                             isRetaking={photoToRetake !== null}
@@ -452,13 +394,13 @@ export default function PhotoBooth() {
                         <div className="space-y-6">
                           {/* Filter and controls */}
                           <div className="space-y-4">
-                            <FilterSelector currentFilter={currentFilter} onChange={setCurrentFilter} />
+                            <FilterSelector currentFilter={setup.film} onChange={(film) => updateSetup({ film })} />
                             
                             <div className="flex flex-col gap-4">
                               {/* Camera controls */}
-                              <div className="flex items-center justify-between">
+                              <div className="space-y-3">
                                 <Label className="text-sm font-medium">Camera Controls</Label>
-                                <div className="flex items-center gap-2">
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
                                   <TooltipProvider>
                                     <Tooltip>
                                       <TooltipTrigger asChild>
@@ -510,7 +452,7 @@ export default function PhotoBooth() {
                                       <>
                                         <CameraIcon className="h-4 w-4 mr-2" />
                                         {photoToRetake !== null ? "Retake Photo" : 
-                                         photos.length < 4 ? "Take Photos" : "New Strip"}
+                                         photos.length < shotCount ? "Take Photos" : "New Strip"}
                                       </>
                                     )}
                                   </Button>
@@ -533,7 +475,7 @@ export default function PhotoBooth() {
                           {photos.length > 0 && (
                             <div className="space-y-4">
                               <div className="flex items-center justify-between">
-                                <h3 className="text-sm font-medium">Preview ({photos.length}/4)</h3>
+                                <h3 className="text-sm font-medium">Preview ({photos.length}/{shotCount})</h3>
                                 {photos.length > 0 && (
                                   <Button
                                     variant="ghost"
@@ -548,7 +490,7 @@ export default function PhotoBooth() {
                               </div>
                               
                               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                {[...Array(4)].map((_, index) => (
+                                {[...Array(shotCount)].map((_, index) => (
                                   <div key={index} className="relative aspect-[4/3] group">
                                     {photos[index] ? (
                                       <>
@@ -600,6 +542,8 @@ export default function PhotoBooth() {
                   <CardContent className="p-6">
                     <PhotoStrip
                       photos={photos}
+                      format={format}
+                      paper={paper}
                       onDownload={downloadPhotoStrip}
                       onReset={resetPhotos}
                       onRetake={handleRetakePhoto}

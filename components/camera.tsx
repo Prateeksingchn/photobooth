@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, useEffect, useLayoutEffect, useState } from "react"
-import type { FilterType } from "@/components/photo-booth"
+import type { FilterType } from "@/lib/booth-options"
 import { useToast } from "@/hooks/use-toast"
 import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
@@ -9,7 +9,6 @@ import { CameraIcon, Loader2 } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Button } from "@/components/ui/button"
 
-const PHOTOS_PER_STRIP = 4
 const COUNTDOWN_SECONDS = 3
 const DELAY_BETWEEN_SHOTS_MS = 2000
 const CAPTURE_COOLDOWN_MS = 1000
@@ -20,6 +19,8 @@ interface CameraProps {
   isCapturing: boolean
   setIsCapturing: (isCapturing: boolean) => void
   photoCount: number
+  /** How many photos fill the strip */
+  shotCount: number
   cameraActive: boolean
   soundEnabled: boolean
   isRetaking: boolean
@@ -32,6 +33,7 @@ export function Camera({
   isCapturing,
   setIsCapturing,
   photoCount,
+  shotCount,
   cameraActive,
   soundEnabled,
   isRetaking,
@@ -50,9 +52,9 @@ export function Camera({
   // A capture sequence outlives many renders, so anything it reads after an
   // await has to come from refs. Reading props or state from the closure would
   // use the values from the render that started the sequence.
-  const latest = useRef({ onCapture, filter, photoCount, cameraActive, soundEnabled, isRetaking, manualCapture })
+  const latest = useRef({ onCapture, filter, photoCount, shotCount, cameraActive, soundEnabled, isRetaking, manualCapture })
   useLayoutEffect(() => {
-    latest.current = { onCapture, filter, photoCount, cameraActive, soundEnabled, isRetaking, manualCapture }
+    latest.current = { onCapture, filter, photoCount, shotCount, cameraActive, soundEnabled, isRetaking, manualCapture }
   })
   const captureLock = useRef(false)
 
@@ -118,7 +120,7 @@ export function Camera({
       })
 
     const runSequence = async () => {
-      while (latest.current.isRetaking || latest.current.photoCount < PHOTOS_PER_STRIP) {
+      while (latest.current.isRetaking || latest.current.photoCount < latest.current.shotCount) {
         for (let i = COUNTDOWN_SECONDS; i > 0; i--) {
           setCountdown(i)
           await wait(1000)
@@ -127,8 +129,8 @@ export function Camera({
         setCountdown(null)
 
         // Read before capturing, because capturing updates these values
-        const { isRetaking, manualCapture, photoCount } = latest.current
-        const isLastShot = isRetaking || manualCapture || photoCount >= PHOTOS_PER_STRIP - 1
+        const { isRetaking, manualCapture, photoCount, shotCount } = latest.current
+        const isLastShot = isRetaking || manualCapture || photoCount >= shotCount - 1
 
         const captured = await capturePhoto()
         if (cancelled) return
@@ -222,7 +224,7 @@ export function Camera({
 
   // The manual shutter only fills empty slots, or replaces the photo being retaken
   const canUseShutter =
-    cameraActive && isReady && !isProcessing && !isCapturing && (isRetaking || photoCount < PHOTOS_PER_STRIP)
+    cameraActive && isReady && !isProcessing && !isCapturing && (isRetaking || photoCount < shotCount)
 
   const handleManualCapture = () => {
     if (canUseShutter) {

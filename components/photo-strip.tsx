@@ -5,123 +5,52 @@ import { Download, RefreshCw, Pencil, Loader2 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import type { PaperStock, StripFormat } from "@/lib/booth-options"
+import { TEMPLATES, getStripLayout, renderStrip, type TemplateId } from "@/lib/strip-renderer"
 
 interface PhotoStripProps {
   photos: string[]
-  onDownload: (template: string) => void
+  format: StripFormat
+  paper: PaperStock
+  onDownload: (template: TemplateId) => void
   onReset: () => void
   onRetake: (index: number) => void
 }
 
-export function PhotoStrip({ photos, onDownload, onReset, onRetake }: PhotoStripProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [selectedTemplate, setSelectedTemplate] = useState<string>("classic")
+export function PhotoStrip({ photos, format, paper, onDownload, onReset, onRetake }: PhotoStripProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [selectedTemplate, setSelectedTemplate] = useState<TemplateId>("classic")
   const [isRendering, setIsRendering] = useState<boolean>(false)
   const [isDownloading, setIsDownloading] = useState<boolean>(false)
 
-  const templates = [
-    { id: "classic", name: "Classic" },
-    { id: "modern", name: "Modern" },
-    { id: "vintage", name: "Vintage" },
-    { id: "polaroid", name: "Polaroid" },
-  ]
+  const shotCount = format.shots
+  const missing = shotCount - photos.length
+  const isComplete = missing <= 0
+  const layout = getStripLayout(selectedTemplate, format)
 
+  // Preview the exact strip that will be downloaded
   useEffect(() => {
-    // Render the photo strip preview
-    if (containerRef.current && photos.length > 0) {
-      setIsRendering(true)
+    if (!isComplete) return
 
-      setTimeout(() => {
-        if (!containerRef.current) return
+    let cancelled = false
+    setIsRendering(true)
+    renderStrip({ photos, format, paper, template: selectedTemplate, date: new Date() })
+      .then((strip) => {
+        const canvas = canvasRef.current
+        if (cancelled || !canvas) return
+        canvas.width = strip.width
+        canvas.height = strip.height
+        canvas.getContext("2d")?.drawImage(strip, 0, 0)
+      })
+      .catch((error) => console.error("Preview error:", error))
+      .finally(() => {
+        if (!cancelled) setIsRendering(false)
+      })
 
-        const container = containerRef.current
-
-        // Clear previous content
-        container.innerHTML = ""
-
-        // Create the photo strip preview
-        const stripContainer = document.createElement("div")
-        stripContainer.className = `bg-white p-4 rounded-lg shadow-lg max-w-md mx-auto ${getTemplateClass(selectedTemplate)}`
-
-        // Add title
-        const title = document.createElement("h3")
-        title.className = "text-center font-bold text-xl mb-2"
-        title.textContent = "PHOTOBOOTH MEMORIES"
-        stripContainer.appendChild(title)
-
-        // Add date
-        const date = document.createElement("p")
-        date.className = "text-center text-sm text-gray-500 mb-4"
-        date.textContent = new Date().toLocaleDateString()
-        stripContainer.appendChild(date)
-
-        // Add photos
-        const photoGrid = document.createElement("div")
-        photoGrid.className = getPhotoGridClass(selectedTemplate)
-
-        photos.forEach((photo, index) => {
-          if (index < 4) {
-            const photoContainer = document.createElement("div")
-            photoContainer.className = "relative"
-
-            const photoElement = document.createElement("img")
-            photoElement.src = photo
-            photoElement.className = getPhotoClass(selectedTemplate)
-            photoElement.alt = `Photo ${index + 1}`
-
-            photoContainer.appendChild(photoElement)
-            photoGrid.appendChild(photoContainer)
-          }
-        })
-
-        stripContainer.appendChild(photoGrid)
-        container.appendChild(stripContainer)
-        setIsRendering(false)
-      }, 300)
+    return () => {
+      cancelled = true
     }
-  }, [photos, selectedTemplate])
-
-  const getTemplateClass = (template: string): string => {
-    switch (template) {
-      case "modern":
-        return "bg-gradient-to-br from-gray-50 to-gray-100 p-6"
-      case "vintage":
-        return "bg-amber-50 border border-amber-200 p-5"
-      case "polaroid":
-        return "bg-white border-8 border-white shadow-xl"
-      case "classic":
-      default:
-        return ""
-    }
-  }
-
-  const getPhotoGridClass = (template: string): string => {
-    switch (template) {
-      case "modern":
-        return "grid grid-cols-2 gap-3"
-      case "vintage":
-        return "space-y-4"
-      case "polaroid":
-        return "grid grid-cols-2 gap-4"
-      case "classic":
-      default:
-        return "space-y-2"
-    }
-  }
-
-  const getPhotoClass = (template: string): string => {
-    switch (template) {
-      case "modern":
-        return "w-full h-auto rounded-lg border border-gray-200 shadow-sm"
-      case "vintage":
-        return "w-full h-auto rounded border-2 border-amber-100 shadow-sm sepia-[0.2]"
-      case "polaroid":
-        return "w-full h-auto border-b-[20px] border-white shadow-sm"
-      case "classic":
-      default:
-        return "w-full h-auto rounded border border-gray-200"
-    }
-  }
+  }, [photos, format, paper, selectedTemplate, isComplete])
 
   const handleDownload = () => {
     onDownload(selectedTemplate)
@@ -136,7 +65,7 @@ export function PhotoStrip({ photos, onDownload, onReset, onRetake }: PhotoStrip
             <RefreshCw className="mr-2 h-4 w-4" />
             New Strip
           </Button>
-          <Button onClick={handleDownload} disabled={photos.length < 4 || isDownloading}>
+          <Button onClick={handleDownload} disabled={!isComplete || isDownloading}>
             {isDownloading ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -157,11 +86,11 @@ export function PhotoStrip({ photos, onDownload, onReset, onRetake }: PhotoStrip
           <h3 className="text-lg font-medium">No Photos Yet</h3>
           <p className="text-muted-foreground mt-2">Take some photos to create your photo strip!</p>
         </div>
-      ) : photos.length < 4 ? (
+      ) : !isComplete ? (
         <div className="text-center py-12 border-2 border-dashed rounded-lg">
           <h3 className="text-lg font-medium">Photo Strip Incomplete</h3>
           <p className="text-muted-foreground mt-2">
-            Take {4 - photos.length} more photo{4 - photos.length > 1 ? "s" : ""} to complete your strip!
+            Take {missing} more photo{missing > 1 ? "s" : ""} to complete your strip!
           </p>
           <div className="flex overflow-x-auto gap-2 p-4 justify-center">
             {photos.map((photo, index) => (
@@ -181,7 +110,7 @@ export function PhotoStrip({ photos, onDownload, onReset, onRetake }: PhotoStrip
                 </Button>
               </div>
             ))}
-            {Array.from({ length: 4 - photos.length }).map((_, index) => (
+            {Array.from({ length: missing }).map((_, index) => (
               <div
                 key={`empty-${index}`}
                 className="h-24 w-32 bg-muted rounded-md border flex items-center justify-center"
@@ -193,9 +122,9 @@ export function PhotoStrip({ photos, onDownload, onReset, onRetake }: PhotoStrip
         </div>
       ) : (
         <div className="space-y-4">
-          <Tabs defaultValue="classic" value={selectedTemplate} onValueChange={setSelectedTemplate}>
+          <Tabs value={selectedTemplate} onValueChange={(value) => setSelectedTemplate(value as TemplateId)}>
             <TabsList className="grid grid-cols-4 mb-4">
-              {templates.map((template) => (
+              {TEMPLATES.map((template) => (
                 <TabsTrigger key={template.id} value={template.id}>
                   {template.name}
                 </TabsTrigger>
@@ -220,18 +149,22 @@ export function PhotoStrip({ photos, onDownload, onReset, onRetake }: PhotoStrip
               )}
             </AnimatePresence>
 
-            <motion.div
-              ref={containerRef}
-              className="w-full"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.5 }}
-            >
-              {/* Photo strip preview will be rendered here */}
-            </motion.div>
+            <canvas
+              ref={canvasRef}
+              role="img"
+              aria-label={`Your ${shotCount}-photo strip on ${paper.name} paper`}
+              className="max-h-[80vh] max-w-full shadow-lg ring-1 ring-black/10"
+            />
           </div>
 
-          <div className="grid grid-cols-4 gap-2 mt-4">
+          <p className="text-center text-sm text-muted-foreground">
+            {selectedTemplate === "modern" ? "Contact sheet" : `${format.dimensions} strip`}, {layout.width} × {layout.height} px
+          </p>
+
+          <div
+            className="mx-auto mt-4 grid max-w-3xl gap-2"
+            style={{ gridTemplateColumns: `repeat(${shotCount}, minmax(0, 1fr))` }}
+          >
             {photos.map((photo, index) => (
               <div key={index} className="relative group">
                 <img
